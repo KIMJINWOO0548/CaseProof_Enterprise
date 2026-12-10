@@ -1,5 +1,5 @@
 fastapi>=0.165.0,<1
 pydantic>=2.14.4,<3
-sqlalchemy>=2.1.9,<3
+sqlalchemy>=2.1.10,<3
 uvicorn>=0.54.0,<1
 # Install psycopg[binary] explicitly only when using a PostgreSQL deployment.
