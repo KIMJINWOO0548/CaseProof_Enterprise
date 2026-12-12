@@ -55,6 +55,16 @@
               "title": "Idempotency-Key",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-CaseProof-Request-Context",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "Original browser request context from the authenticated workspace."
           }
         ],
         "requestBody": {
@@ -163,6 +173,7 @@
       },
       "get": {
         "summary": "Changes",
+        "description": "Tenant-scoped live keyset listing. Data remains an array. Pagination.next_cursor is null at the end. The UUID cursor is a position, not a credential or a stable export snapshot.",
         "operationId": "changes_api_v1_changes_get",
         "security": [
           {
@@ -178,7 +189,29 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 200
+            }
+          }
+        ]
       }
     },
     "/api/v1/changes/{change_id}/evaluation-runs": {
@@ -242,6 +275,16 @@
               "title": "X-Expected-Revision",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-CaseProof-Request-Context",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "Original browser request context from the authenticated workspace."
           }
         ],
         "requestBody": {
@@ -422,6 +465,47 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "Evaluation Runs",
+        "description": "Read-only saved v2 run summaries, newest revision first, latest 100 after full history validation. Payload hashes refer to the original evaluation-run payload. No query parameters.",
+        "operationId": "evaluation_runs_api_v1_changes__change_id__evaluation_runs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/changes/{change_id}/submit": {
@@ -482,6 +566,16 @@
               "title": "X-Expected-Revision",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-CaseProof-Request-Context",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "Original browser request context from the authenticated workspace."
           }
         ],
         "requestBody": {
@@ -557,6 +651,16 @@
               "title": "X-Expected-Revision",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-CaseProof-Request-Context",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "Original browser request context from the authenticated workspace."
           }
         ],
         "requestBody": {
@@ -575,6 +679,9 @@
                     "type": "string"
                   },
                   "reason": {
+                    "description": "The original input and its Python str.strip() result must each contain 8 to 500 Unicode code points. Only the stripped result is stored.",
+                    "maxLength": 500,
+                    "minLength": 8,
                     "title": "Reason",
                     "type": "string"
                   }
@@ -649,6 +756,16 @@
               "title": "X-Expected-Revision",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "X-CaseProof-Request-Context",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "Original browser request context from the authenticated workspace."
           }
         ],
         "requestBody": {
@@ -667,6 +784,9 @@
                     "type": "string"
                   },
                   "reason": {
+                    "description": "The original input and its Python str.strip() result must each contain 8 to 500 Unicode code points. Only the stripped result is stored.",
+                    "maxLength": 500,
+                    "minLength": 8,
                     "title": "Reason",
                     "type": "string"
                   }
@@ -723,155 +843,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/changes/{change_id}/evidence": {
-      "get": {
-        "summary": "Evidence",
-        "description": "Returns integrity diagnostics and immutable_refs containing only canonical identities and purpose-separated payload_sha256 hashes for the selected change. immutable_refs is null when historical integrity is INVALID or LEGACY_UNVERIFIED. The legacy current_approval_eligibility field reports source eligibility only; ELIGIBLE does not authorize approval. Evaluation gates, workflow state and role separation remain independent checks.",
-        "operationId": "evidence_api_v1_changes__change_id__evidence_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "change_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Change Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/changes/{change_id}/review": {
-      "get": {
-        "summary": "Review",
-        "description": "Read-only review readiness for the current actor and revision, recorded evaluation and current gate diagnostics, decision notes, and approval-time seal references when verified. Invalid or legacy records have no evaluation, notes or seal. Mutation requests still recheck authority and the expected revision.",
-        "operationId": "review_api_v1_changes__change_id__review_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "change_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Change Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/mutations/{key}": {
-      "get": {
-        "summary": "Mutation Result",
-        "operationId": "mutation_result_api_v1_mutations__key__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Key"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/workspace": {
-      "get": {
-        "summary": "Workspace",
-        "operationId": "workspace_api_v1_workspace_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/v1/changes/{change_id}/evaluation-runs/preview-csv": {
@@ -1250,6 +1221,267 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/changes/{change_id}/evaluation-runs/{run_id}/coverage": {
+      "get": {
+        "summary": "Evaluation Coverage",
+        "operationId": "evaluation_coverage_api_v1_changes__change_id__evaluation_runs__run_id__coverage_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/changes/{change_id}/evaluation-runs/compare": {
+      "get": {
+        "summary": "Evaluation Comparison",
+        "description": "Read-only descriptive comparison of two UUIDv4 run IDs from the fully validated authorized change. Exactly baseline_run_id and candidate_run_id, once each. At most 1000 union cases. Per-dimension counts overlap; any_changed counts union rows. No model-quality verdict.",
+        "operationId": "evaluation_comparison_api_v1_changes__change_id__evaluation_runs_compare_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          },
+          {
+            "name": "baseline_run_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "candidate_run_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/changes/{change_id}/evidence": {
+      "get": {
+        "summary": "Evidence",
+        "description": "Returns integrity diagnostics and immutable_refs containing only canonical identities and purpose-separated payload_sha256 hashes for the selected change. immutable_refs is null when historical integrity is INVALID or LEGACY_UNVERIFIED. The legacy current_approval_eligibility field reports source eligibility only; ELIGIBLE does not authorize approval. Evaluation gates, workflow state and role separation remain independent checks.",
+        "operationId": "evidence_api_v1_changes__change_id__evidence_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/changes/{change_id}/review": {
+      "get": {
+        "summary": "Review",
+        "description": "Read-only review readiness for the current actor and revision, recorded evaluation and current gate diagnostics, decision notes, and approval-time seal references when verified. Invalid or legacy records have no evaluation, notes or seal. Mutation requests still recheck authority and the expected revision.",
+        "operationId": "review_api_v1_changes__change_id__review_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mutations/{key}": {
+      "get": {
+        "summary": "Mutation Result",
+        "operationId": "mutation_result_api_v1_mutations__key__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspace": {
+      "get": {
+        "summary": "Workspace",
+        "operationId": "workspace_api_v1_workspace_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },

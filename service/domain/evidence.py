@@ -1,5 +1,4 @@
 """Non-recursive reconstruction of frozen preapproval and final evidence."""
-from copy import deepcopy
 from service.api.errors import DomainError
 from service.domain.canonical import content_hash
 from service.domain.gates import check_run_gate, source_eligibility
@@ -70,6 +69,35 @@ def build_envelope(assessment, snapshot, note, transition, event):
         approved_snapshot_sha256=content_hash('change-revision',snapshot),approver_id=note['actor_id'],approved_at=note['occurred_at'])
 
 
+def _verify_approved_history(history, approved_revision):
+    """Check the ordered records before rebuilding the sorted manifest."""
+    snapshots = history["snapshots"]
+    transitions = history["transitions"]
+    _require(
+        len(snapshots) == approved_revision and snapshots[-1] == history["snapshot"]
+    )
+    records = zip(snapshots, transitions, history["events"], strict=True)
+    for revision, (snapshot, transition, event) in enumerate(records, 1):
+        _require(snapshot["revision"] == transition["revision_to"] == revision)
+        _require(
+            content_hash("change-revision", snapshot)
+            == transition["next_snapshot_sha256"]
+        )
+        _require(event["transition_id"] == transition["id"])
+    _require(
+        [run["id"] for run in history["runs"]]
+        == [
+            t["evaluation_run_id"]
+            for t in transitions
+            if t["kind"] == "EVALUATION_RECORDED"
+        ]
+    )
+    _require(
+        [note["id"] for note in history["decisions"]]
+        == [t["decision_id"] for t in transitions if t["decision_id"] is not None]
+    )
+
+
 def verify_evidence(history):
     """History must first pass repository ledger/row validation; never reload it here."""
     result=dict(historical_integrity='VALID',current_approval_eligibility='NOT_APPLICABLE',
@@ -90,6 +118,7 @@ def verify_evidence(history):
     try:
         _require(assessment is not None and envelope is not None)
         p=assessment['preapproval_revision']
+        _verify_approved_history(history, p + 1)
         checkpoint=assessment['tenant_audit_checkpoint']
         sequence=checkpoint['sequence']
         _require(type(sequence) is int and sequence>=p)

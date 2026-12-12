@@ -153,7 +153,17 @@ def reason(value: str) -> str:
 
 class Decision(JSONModel):
     decision: Literal['APPROVE', 'REJECT']
-    reason: Annotated[str, AfterValidator(reason)]
+    reason: Annotated[
+        str,
+        AfterValidator(reason),
+        Field(
+            description=(
+                "The original input and its Python str.strip() result must each contain "
+                "8 to 500 Unicode code points. Only the stripped result is stored."
+            ),
+            json_schema_extra={"minLength": 8, "maxLength": 500},
+        ),
+    ]
 
 
 class CreateHeaders(JSONModel):

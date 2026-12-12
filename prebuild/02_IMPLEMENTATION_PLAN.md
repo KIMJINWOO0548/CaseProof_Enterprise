@@ -92,14 +92,14 @@
 **Consumes:** G1.1+G1.2. **Produces:** `execute_command(...)`, `load_history(db,tenant_id,change_id)->dict`.
 
 - [x] Add status-only P0 reproduction to v1; expected 409 and zero new release note/transition/audit.
-- [ ] Test mutation of each status/revision/actor/hash, deletion/duplication/reordering of every record type and cross-tenant child FK. Honest three-person path remains possible.
+- [x] Test mutation of each status/revision/actor/hash, deletion/duplication/reordering of every record type and cross-tenant child FK. Honest three-person path remains possible.
 - [x] Parameterize exception injection after projection/note/snapshot/transition/audit/head stages; assert **all** persisted state equals pre-request state, not merely response 500.
 - [x] Implement deterministic reconstruction, common lock order, CAS, rollback and structured errors. Validate reject paths too. App roles cannot UPDATE/DELETE immutable tables (enforce in PG G2).
 - [x] Run `python -m pytest tests/v1/test_transactions.py tests/v1/test_integrity.py -q` plus whole suite; recorded implementation commit `e9b67ac`.
 
 **Done:** every mutation uses one executor; malformed data fails closed without uncaught parsing exceptions. Full DB owner rewrite is explicitly out of threat coverage.
 
-**Evidence boundary:** projection/status P0 and all-stage rollback tests passed. `test_record_links.py` additionally checks nested references and assessment relations. The broader every-record deletion/duplication/reorder matrix above is not yet independently enumerated. Implementation and tests were committed in `e9b67ac`, rather than using the originally suggested commit title.
+**Evidence boundary (2026-12-13):** `test_history_matrix.py` covers the five A03 lists handed to the verifier, including omission, duplication, swapping, field mutation and an honest approval after reevaluation. `test_schema.py` exercises tenant FKs. `test_record_links.py` and `test_tamper_matrix.py` exercise stored relations and payloads. Ordering here means logical ledger order. A database owner rewriting the entire ledger remains outside this guarantee.
 
 ## G1.4 — idempotency and actual v1 HTTP boundaries
 
@@ -109,13 +109,13 @@
 
 - [x] Test same key+same semantic request returns same object/status/result_revision; only replayed changes. Test same actor key across route/resource/body/revision gives 409.
 - [x] Simulate successful commit followed by lost response, advance change state and retry original key: original result is replayed before stale checking. Revoked/disabled actor receives no replay.
-- [ ] Test raw JSON duplicate key, bool/float/string claim_days, missing/whitespace reason, extra tenant/actor/revision body fields; invalid revision header/leading zeros/key; cross-tenant IDs are 404.
+- [x] Test raw JSON duplicate key, bool/float/string claim_days, missing/whitespace reason, extra tenant/actor/revision body fields; invalid revision header/leading zeros/key; cross-tenant IDs are 404.
 - [x] Implement normalized fingerprint and success-record transaction. Failure responses do not reserve keys; 503 outcome unknown tells client to query/retry same key. `POST create` rejects revision header.
 - [x] Run `python -m pytest tests/v1/test_http.py tests/v1/test_idempotency.py -q`; export actual v1 OpenAPI and compare DTO/header/errors to contracts; run whole suite and commit.
 
 **Done:** HTTP enforcement is proven independently of JSON Schema limitations. Actual multi-session PG duplicate/race tests belong to G2.
 
-**Evidence boundary:** actual create replay/lookup, current revocation, body conflicts, strict raw JSON/claim days and headers passed. Explicit same-actor cross-route/resource/revision conflict cases and missing/whitespace decision-reason cases through HTTP are not yet a complete recorded matrix; domain DTO coverage is separate.
+**Evidence boundary (2026-12-13):** `test_replay_matrix.py` exercises route, resource and revision conflicts. `test_decision_http.py` exercises missing, blank and length-boundary reasons, reuse of a failed key, body conflicts and normalized replay for both stages. `test_workspace_isolation.py` checks foreign change, run and mutation reads, CSV preview and four commands over HTTP with an unchanged database. SQLite tests do not cover PostgreSQL RLS.
 
 ## G1.5 — immutable full-suite runs and current-run gate
 
