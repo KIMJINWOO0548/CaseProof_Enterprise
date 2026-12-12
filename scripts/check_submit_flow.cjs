@@ -52,7 +52,8 @@ function state(kind, revision = kind === 'NO_RUN' ? 1 : 2) {
 }
 
 async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, uncertainEvaluation = false,
-  extraGet = null, javascriptOverride = null, runOverrides, decisionStage, openFirst = true, emptyQueue = false, denyPreview = false } = {}) {
+  extraGet = null, javascriptOverride = null, runOverrides, decisionStage, openFirst = true, emptyQueue = false, denyPreview = false,
+  createResponse = null } = {}) {
   const roots = new Map(), created = [], calls = [];
   for (const match of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/gi)) {
     const element = new Element(match[1], true); element.id = match[3];
@@ -62,9 +63,15 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
   }
   const connected = () => [...roots.values(), ...created].filter(e => e.isConnected);
   const get = id => created.find(e => e.id === id && e.isConnected) || roots.get(id) || null;
+  const body = new Element('body', true);
+  function trackFocus(element) {
+    element.focus = () => { document.activeElement = element; };
+    return element;
+  }
   const document = {
+    body, activeElement: body,
     getElementById: get,
-    createElement: tag => { const element = new Element(tag); created.push(element); return element; },
+    createElement: tag => { const element = new Element(tag); created.push(element); return trackFocus(element); },
     querySelectorAll: selector => {
       if (selector === '[data-change-id]') return connected().filter(e => Object.hasOwn(e.dataset, 'changeId'));
       if (selector === '[data-mutation]') return connected().filter(e => Object.hasOwn(e.dataset, 'mutation'));
@@ -74,6 +81,7 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
       return [];
     },
   };
+  for (const element of roots.values()) trackFocus(element);
   let current = state(initial), reads = 0, posts = 0;
   if (runOverrides) Object.assign(current.latest_run, runOverrides);
   if (decisionStage) current.snapshot.status = decisionStage;
@@ -84,6 +92,11 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
   const fetch = async (url, options = {}) => {
     const method = options.method || 'GET'; calls.push({ url, method, options: plain(options) });
     if (method === 'POST') {
+      if (createResponse && url === '/api/v1/changes') {
+        await createResponse;
+        current = state('NO_RUN');
+        return { ok: true, status: 201, json: async () => ({ data: current.snapshot, result_revision: 1, replayed: false }) };
+      }
       if (denyPreview && url === changePath + '/evaluation-runs/preview-csv') return error(403, 'FORBIDDEN');
       posts++;
       if (uncertainEvaluation) {
@@ -126,7 +139,8 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
   get('token').value = 'synthetic-fixture-only';
   await get('login-form').onsubmit({ preventDefault() {}, submitter: new Element('button') });
   if (openFirst) await connected().find(e => e.dataset.changeId === changeId).onclick();
-  return { get, connected, calls, get reads() { return reads; }, get current() { return current; } };
+  return { get, connected, calls, get reads() { return reads; }, get current() { return current; },
+    get focused() { return document.activeElement; } };
 }
 
 async function readiness(kind) {

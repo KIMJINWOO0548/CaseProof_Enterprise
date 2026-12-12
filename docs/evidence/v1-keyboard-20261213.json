@@ -1,0 +1,148 @@
+{
+  "date_kst": "2026-12-13",
+  "base_commit": "76f666e3c0a111e980a231367df67271a7e172a5",
+  "run": "20261212T164327Z-6c426975",
+  "environment": {
+    "system": "Windows",
+    "python": "3.12.10",
+    "node": "26.13.1",
+    "chrome": "158.0.8127.108",
+    "browser": "Node Playwright, headless, reduced motion",
+    "profile": "Temporary v1 demo on loopback with synthetic data",
+    "viewport": [
+      390,
+      844
+    ]
+  },
+  "scope": "Keyboard-only scripted journey. Real Chrome submits requests. An independent read-only SQLite connection checks stored results. No production or human usability claim.",
+  "navigation": "Use Tab until the desired control is active, Shift+Tab from the current review to the approve button, Enter to activate and Escape to return from evidence. Insert text through the keyboard API. No clicks, direct focus calls, mouse or scripted changes to UI state. A new row is added to the queue per run. Totals depend on the chosen path.",
+  "checks": [
+    {
+      "command": "node <run>/keyboard-trace.cjs",
+      "before": {
+        "exit": 0,
+        "after_creation": "BODY",
+        "tabs_to_first_input": 30,
+        "total_forward_and_reverse_tabs": 119
+      },
+      "after": {
+        "exit": 0,
+        "after_creation": "change-heading",
+        "tabs_to_first_input": 1,
+        "total_forward_and_reverse_tabs": 82
+      },
+      "posts": [
+        [
+          "changes",
+          201
+        ],
+        [
+          "evaluation-runs",
+          201
+        ],
+        [
+          "evaluation-runs",
+          201
+        ],
+        [
+          "submit",
+          200
+        ],
+        [
+          "domain-decision",
+          200
+        ],
+        [
+          "release-decision",
+          200
+        ]
+      ],
+      "checks": "Failed case, Escape return, jump to correction, complete re-evaluation, domain and release review, whitespace error summary and link before each decision, final evidence. Six accepted POSTs. No page exceptions or persistent storage entries.",
+      "sqlite_read_only": {
+        "revisions": 6,
+        "transitions": 6,
+        "idempotency_records": 6,
+        "evaluations": 2,
+        "active_run_is_latest": true,
+        "decision_notes": 2,
+        "distinct_actors": 3,
+        "approval_envelopes": 1,
+        "approved_revision": 6,
+        "status": "APPROVED_FOR_DEMO",
+        "displayed_envelope_matches_stored_digest": true
+      }
+    },
+    {
+      "command": "node scripts/check_case_review.cjs",
+      "before_exit": 1,
+      "before_failed": 1,
+      "exit": 0,
+      "passed": 20
+    },
+    {
+      "command": "node scripts/check_submit_flow.cjs",
+      "exit": 0,
+      "scenarios": 15
+    },
+    {
+      "command": "node scripts/check_run_comparison.cjs",
+      "exit": 0,
+      "passed": 13
+    },
+    {
+      "command": "node <run>/browser-revoked.cjs --full",
+      "exit": 0,
+      "probe": "scripts/v1_ui_probe.js browserProbe plus a local check for revoked coverage",
+      "document_overflow_px": 0,
+      "viewport_widths": [
+        320,
+        375,
+        390,
+        768,
+        1024,
+        1280,
+        1440
+      ],
+      "page_exceptions": 0
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/browser tests/test_ui_assets.py tests/v1/test_workspace_assets.py tests/v1/test_workspace.py --tb=short",
+      "exit": 0,
+      "passed": 11,
+      "skipped": 6,
+      "reason": "Python Playwright absent or opt-in disabled; actual Chrome was exercised via Node.",
+      "warnings": 1,
+      "socketpair_initialization_retries": 0
+    },
+    {
+      "command": "python -m scripts.windows_checks scripts.check_ui_syntax",
+      "exit": 0
+    },
+    {
+      "command": "node --check scripts/v1_ui_probe.js",
+      "exit": 0
+    },
+    {
+      "command": "node --check service/static/v1.js",
+      "exit": 0
+    },
+    {
+      "command": "biome lint service/static/v1.js service/static/v1.css scripts/check_case_review.cjs scripts/check_submit_flow.cjs --reporter=summary",
+      "exit": 0,
+      "warnings": 26
+    },
+    {
+      "command": "biome lint scripts/v1_ui_probe.js --reporter=summary",
+      "exit": 0,
+      "info": 5
+    }
+  ],
+  "limitations": "One preset and one complete keyboard approval route. Screen-reader evaluation, independent user research and production validation remain outstanding.",
+  "source_sha256": {
+    "scripts/check_case_review.cjs": "d1ed2603bcc2e5cce1377e85ee57b13e860d3aa4ece409bd74b7d7164a02ccc8",
+    "scripts/check_submit_flow.cjs": "2019897bad87aeecdbd328296e30fa156ae3320c23bb23bb256cca0b43f6222b",
+    "scripts/v1_ui_probe.js": "d0964c3ce298afabb5a19816f2bc1b5f1802dacc26d1c0abae92e66d90ebbc41",
+    "service/static/v1.css": "a830b845b88ee7bef2667e51835c9bc22c77c80755f10535ab0332f6595b5800",
+    "service/static/v1.js": "6fcb781bcc7a589769a6ac823c444297ddb9143576a05ef11cd96242f516987d"
+  }
+}

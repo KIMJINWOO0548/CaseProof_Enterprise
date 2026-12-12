@@ -196,11 +196,12 @@
 - [x] Open a saved case directly from the latest result, match its recorded clause, return focus or jump to the corresponding new input. Check an unavailable report and mismatched run, revision, input, verdict and case.
 - [x] Show current server conditions and decisions separately from saved results. Reject stale reads and block stale submission after input edits or a new denial.
 - [x] Verify the above on local fixtures with Node handlers and the core workflow with Chrome, including seven viewport widths and keyboard case navigation. See the 2026-12-13 entry in [validation](../docs/VALIDATION.md).
+- [x] Follow a 390px keyboard-only create, correct, submit and approve flow with three synthetic actors. Reconcile the rendered envelope digest and accepted writes with the disposable SQLite records. [Evidence](../docs/evidence/v1-keyboard-20261213.json)
 - [ ] Exercise 403/404/409/422/loading/empty/network states, keyboard navigation, focus restoration, labels, textual verdicts and narrow viewport.
 - [ ] Render user/source/model text with text nodes; test XSS payloads in reason/title/output, no executable HTML. Do not store bearer tokens in browser persistent storage.
 - [ ] Run real Playwright clicks with three distinct users and server+DB assertions. Record browser/version and failures separately from API tests. User study with five participants remains a separate observed activity.
 
-**Evidence boundary:** the first recorded Chrome MCP flow completed correction, distinct-reviewer approval, evidence lookup, response-loss recovery, XSS title/reason, no WebStorage, narrow viewport and focus restoration. Later native-click timeouts are retained as failures. Subsequent native clicks verified injected GET 403/404/409/422, loading/empty and final V2 responsive layout/legacy guard. Model-output XSS and a complete keyboard-only workflow are not separately enumerated; those broader checkboxes remain partial. The optional Python Playwright test was skipped when its dependency was absent.
+**Evidence boundary:** the first recorded Chrome MCP flow completed correction, distinct-reviewer approval, evidence lookup, response-loss recovery, XSS title/reason, no WebStorage, narrow viewport and focus restoration. Later native-click timeouts are retained as failures. Subsequent native clicks verified injected GET 403/404/409/422, loading/empty and final V2 responsive layout/legacy guard. The 390px keyboard walkthrough covers the approval path. Model-output XSS, full alternative paths, screen-reader evaluation and an observed user study remain open. The optional Python Playwright test was skipped when its dependency was absent.
 
 ## G5.1 — model/gold boundary and metrics
 

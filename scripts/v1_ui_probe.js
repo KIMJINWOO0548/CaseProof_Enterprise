@@ -143,6 +143,9 @@ async function browserProbe(page, { baseURL, tokens, presetIndex = 2, passingDay
   await page.locator('#title').fill('<img src=x onerror="window.__xss=1">');
   await page.locator('#create-form button[type=submit]').click();
   await status('DRAFT');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'change-heading');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'case-0');
   const original = await page.locator('#change-id').textContent();
   await page.locator('[data-case-input]').evaluateAll((els, days) => els.forEach(el => { el.value = days; }), passingDays);
   await page.locator('#evaluate').click();

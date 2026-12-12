@@ -210,7 +210,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #message[data-kind="error"] { color: #842029; }
 #message:focus, .form-error-summary:focus { outline: 3px solid #8d7cff; outline-offset: 3px; }
 #queue:focus-visible { outline: 3px solid #8d7cff; outline-offset: -3px; }
-#queue-title:focus-visible, #detail-title:focus-visible { outline: 3px solid #8d7cff; outline-offset: 3px; }
+#queue-title:focus-visible, #detail-title:focus-visible, #change-heading:focus-visible { outline: 3px solid var(--cp-accent); outline-offset: 3px; }
 .ref-list a { overflow-wrap: anywhere; }
 
 #workbench-jumps { display: none; }

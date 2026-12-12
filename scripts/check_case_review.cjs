@@ -1,7 +1,7 @@
 /* Real v1 handlers with controlled read responses. No browser or database required. */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { app } = require('./check_submit_flow.cjs');
+const { app, settle } = require('./check_submit_flow.cjs');
 
 const response = data => ({ ok: true, json: async () => ({ data }) });
 const hash = 'a'.repeat(64);
@@ -14,6 +14,31 @@ const report = {
     reason_codes: [], candidates: [], tie_rule_ids: [] }],
   clauses: [{ rule_id: 'rule-A', clause_id: '<img src=x onerror=bad()>', policy_version: 'policy-v2', case_ids: ['case'] }],
 };
+
+test('creating a request focuses its refreshed heading without adding it to the tab order', async () => {
+  const ui = await app({ openFirst: false, createResponse: Promise.resolve() });
+  ui.get('new-change').focus();
+  ui.get('new-change').onclick();
+  ui.get('create-form').onsubmit({ preventDefault() {} });
+  await settle();
+  assert.equal(ui.focused.id, 'change-heading');
+  assert.equal(ui.focused.tabIndex, -1);
+  assert.equal(ui.focused.getAttribute('aria-describedby'), 'change-status');
+  assert.equal(ui.focused.textContent, ui.current.snapshot.title);
+});
+
+test('a delayed successful save leaves a newly focused search field alone', async () => {
+  let finish;
+  const createResponse = new Promise(resolve => { finish = resolve; });
+  const ui = await app({ openFirst: false, createResponse });
+  ui.get('new-change').onclick();
+  ui.get('create-form').onsubmit({ preventDefault() {} });
+  ui.get('search').focus();
+  finish();
+  await settle();
+  assert.ok(ui.get('case-0'));
+  assert.equal(ui.focused.id, 'search');
+});
 
 test('a selected failure reads its exact saved clause without posting or fetching history', async () => {
   const ui = await app({ initial: 'BLOCK', runOverrides, extraGet: url => {

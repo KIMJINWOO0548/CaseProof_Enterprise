@@ -344,7 +344,10 @@
   }
   function render(data, run) {
     current = data; syncSelectedRow(); $('detail').replaceChildren(); resetPanels();
-    const target = $('detail'); target.append(node('h3', data.title, 'detail-heading')); const id = node('p', data.change_id); id.id = 'change-id'; target.append(id);
+    const target = $('detail'), heading = node('h3', data.title, 'detail-heading');
+    heading.id = 'change-heading'; heading.tabIndex = -1;
+    heading.setAttribute('aria-describedby', 'change-status');
+    const id = node('p', data.change_id); id.id = 'change-id'; target.append(heading, id);
     const state = node('strong', data.status); state.id = 'change-status'; state.dataset.status = data.status;
     const meta = node('div', undefined, 'change-meta'); meta.append(state, node('p', 'Revision ' + data.revision)); target.append(meta);
     const stages = node('ol', undefined, 'review-stages'); stages.setAttribute('aria-label', '검토 단계 · 현재 상태만 표시');
@@ -858,15 +861,21 @@
   }
   async function mutate(path, body, revision, retry = false) {
     const e = epoch, s = ++selection, previous = current;
+    const origin = document.activeElement;
+    const dialogOpener = $('create-dialog').open || $('decision-dialog').open ? opener : null;
     const inputs = new Map([...document.querySelectorAll('[data-case-input]')].map(input => [input.dataset.caseInput, input.value]));
     message(); const promise = retry ? client.retry() : client.mutate(path, body, revision); lock();
     try {
       const result = await promise;
       if (e !== epoch) return;
+      // A successful save replaces the dialog's original target. Escape still restores it.
+      if (dialogOpener === opener) opener = null;
       closeDialogs();
       if (s !== selection) return;
       if (await refresh() && e === epoch && s === selection && await select(result.data.change_id)) {
         message(result.replayed ? '원래 요청의 결과를 복구하고 현재 상태를 확인했습니다.' : '기록했습니다.');
+        // Keep deliberate navigation intact if the user moved during the request.
+        if ([document.body, origin, dialogOpener].includes(document.activeElement)) $('change-heading').focus();
       }
     }
     catch (error) { if (e === epoch) {

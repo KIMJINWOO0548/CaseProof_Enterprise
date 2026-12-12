@@ -4,6 +4,7 @@
 
 - Open the applicable clause, policy version, business date and resolution from the latest case. Jump to the matching evaluation input or inspect the current review conditions and recorded decisions.
 - Block accidental submission of an earlier PASS while inputs are edited. Discard stale responses and close an open approval when a subsequent check denies it.
+- Restore keyboard focus at the saved change title so the next Tab reaches the first input of a new request. Preserve focus if the user has moved to search.
 - Validate the order and snapshot hashes of a loaded approval history before rebuilding the seal. Stored hashes, the baseline API, role separation and request replay remain unchanged.
 - Synchronize the v1 OpenAPI snapshot, including the existing decision reason limits. Compress public v1 assets and exclude local Codex settings from source packages.
 
