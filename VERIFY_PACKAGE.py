@@ -6,7 +6,7 @@ from pathlib import Path
 from service.evaluation.datasets import assert_public_artifacts
 
 MANIFEST = 'PACKAGE_MANIFEST_SHA256.json'
-IGNORED_DIRS = {'.git', '.venv', 'venv', '__pycache__', '.pytest_cache', '.ruff_cache',
+IGNORED_DIRS = {'.git', '.codex', '.venv', 'venv', '__pycache__', '.pytest_cache', '.ruff_cache',
                 '.mypy_cache', 'reports', 'build', 'dist', 'node_modules', 'archive', '.serena', '.runtime', '.playwright-mcp', 'current'}
 
 

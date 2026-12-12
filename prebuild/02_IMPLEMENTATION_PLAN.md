@@ -193,6 +193,9 @@
 
 - [x] Exercise analyst→full suite→submit→domain reject→linked new change→re-evaluate→different reviewers approve→evidence.
 - [x] Simulate dropped success response; UI keeps exact pending key/body/revision, offers same-key recovery, never creates a new key automatically for an uncertain outcome.
+- [x] Open a saved case directly from the latest result, match its recorded clause, return focus or jump to the corresponding new input. Check an unavailable report and mismatched run, revision, input, verdict and case.
+- [x] Show current server conditions and decisions separately from saved results. Reject stale reads and block stale submission after input edits or a new denial.
+- [x] Verify the above on local fixtures with Node handlers and the core workflow with Chrome, including seven viewport widths and keyboard case navigation. See the 2026-12-13 entry in [validation](../docs/VALIDATION.md).
 - [ ] Exercise 403/404/409/422/loading/empty/network states, keyboard navigation, focus restoration, labels, textual verdicts and narrow viewport.
 - [ ] Render user/source/model text with text nodes; test XSS payloads in reason/title/output, no executable HTML. Do not store bearer tokens in browser persistent storage.
 - [ ] Run real Playwright clicks with three distinct users and server+DB assertions. Record browser/version and failures separately from API tests. User study with five participants remains a separate observed activity.

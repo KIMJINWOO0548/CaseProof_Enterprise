@@ -51,7 +51,8 @@ function state(kind, revision = kind === 'NO_RUN' ? 1 : 2) {
   return { historical_integrity: 'VALID', snapshot, latest_run: run };
 }
 
-async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, uncertainEvaluation = false, extraGet = null, javascriptOverride = null } = {}) {
+async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, uncertainEvaluation = false,
+  extraGet = null, javascriptOverride = null, runOverrides, decisionStage, openFirst = true, emptyQueue = false, denyPreview = false } = {}) {
   const roots = new Map(), created = [], calls = [];
   for (const match of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/gi)) {
     const element = new Element(match[1], true); element.id = match[3];
@@ -74,6 +75,8 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
     },
   };
   let current = state(initial), reads = 0, posts = 0;
+  if (runOverrides) Object.assign(current.latest_run, runOverrides);
+  if (decisionStage) current.snapshot.status = decisionStage;
   const preset = { create_body: { suite_version_id: 'suite', pack_version_id: 'synthetic' },
     case_inputs: [{ case_id: 'case', claim_days: 30, case_context: {} }] };
   const error = (status, code) => ({ ok: false, status, json: async () => ({ error: {
@@ -81,6 +84,7 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
   const fetch = async (url, options = {}) => {
     const method = options.method || 'GET'; calls.push({ url, method, options: plain(options) });
     if (method === 'POST') {
+      if (denyPreview && url === changePath + '/evaluation-runs/preview-csv') return error(403, 'FORBIDDEN');
       posts++;
       if (uncertainEvaluation) {
         assert.equal(url, changePath + '/evaluation-runs');
@@ -95,10 +99,11 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
       return error(rejection.status, rejection.code);
     }
     if (url === '/api/v1/workspace') return { ok: true, status: 200, json: async () => ({ data: {
-      actor: { tenant_id: 'fictional', actor_id: 'analyst', roles: ['ANALYST'] },
+      actor: decisionStage ? { tenant_id: 'fictional', actor_id: 'release', roles: ['RELEASE_APPROVER'] }
+        : { tenant_id: 'fictional', actor_id: 'analyst', roles: ['ANALYST'] },
       request_context: 'a'.repeat(64), presets: [preset] } }) };
     if (url === '/api/v1/changes') return { ok: true, status: 200, json: async () => ({
-      data: [current.snapshot], pagination: { next_cursor: null }
+      data: emptyQueue ? [] : [current.snapshot], pagination: { next_cursor: null }
     }) };
     if (uncertainEvaluation && url.startsWith('/api/v1/mutations/')) return error(404, 'NOT_FOUND');
     if (url === changePath) {
@@ -117,10 +122,10 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
     setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) };
   const window = { localStorage, addEventListener() {} };
   const navigator = { locks: { request: (_scope, _options, action) => action({}) } };
-  vm.runInNewContext(javascriptOverride ?? javascript, { document, fetch, crypto: webcrypto, window, navigator });
+  vm.runInNewContext(javascriptOverride ?? javascript, { document, fetch, crypto: webcrypto, window, navigator, AbortController });
   get('token').value = 'synthetic-fixture-only';
   await get('login-form').onsubmit({ preventDefault() {}, submitter: new Element('button') });
-  await connected().find(e => e.dataset.changeId === changeId).onclick();
+  if (openFirst) await connected().find(e => e.dataset.changeId === changeId).onclick();
   return { get, connected, calls, get reads() { return reads; }, get current() { return current; } };
 }
 

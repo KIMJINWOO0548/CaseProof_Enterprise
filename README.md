@@ -20,11 +20,13 @@
 
 ## 웹 검토 작업대
 
-검색할 수 있는 요청 목록과 현재 처리 단계가 표시됩니다. 평가와 근거는 별도 영역으로 보여 주며, 요청을 선택하면 두 영역이 함께 갱신됩니다. 웹은 CDN 없이 실행되며, 번들된 [Tabler 1.7.3](https://docs.tabler.io/ui/getting-started)과 OFL-1.1 SUIT 글꼴을 사용합니다. [화면 설계](docs/VISUAL_DESIGN.md) · [참고 제품의 근거 검토 방식](docs/AI_UI_REFERENCES.md) · [오류·포커스 점검](docs/UI_FOCUS_AUDIT.md)
+작업함에서 변경을 열고 **근거 보기**를 선택하면 해당 사례의 조항·규칙·정책 버전과 업무 기준일을 볼 수 있습니다. 실패 사례에서는 새 평가 입력으로 바로 이동합니다. 입력을 바꾸거나 CSV를 고르면 재평가 전까지 이전 PASS를 실수로 제출할 수 없도록 제출을 잠급니다.
 
-![CaseProof 웹 작업대의 처리 단계, 합성 요청과 근거 영역](docs/images/v1-review-desktop.jpg)
+![합성 요청의 적용 조항과 두 검토자의 결정 사유를 함께 표시한 웹 작업대](docs/images/v1-case-review.jpg)
 
-[좁은 웹 화면](docs/images/v1-review-mobile.jpg)도 합성 요청과 시연 승인 결과를 보여 줍니다.
+**현재 조건과 결정 사유 조회**에서 저장된 평가, 지금의 출처 요건과 검토자별 사유를 대조하세요. **최신 증거 조회**는 승인 당시의 무결성과 현재 출처 적격성을 구분합니다. [모바일 실패 사례](docs/images/v1-case-mobile.jpg)에서는 상단 바로가기로 작업함·상세·검토 기록·증거를 오갈 수 있습니다.
+
+웹은 CDN 없이 번들된 [Tabler 1.7.3](https://docs.tabler.io/ui/getting-started)과 OFL-1.1 SUIT 글꼴을 사용합니다. [화면 설계](docs/VISUAL_DESIGN.md) · [참고 제품의 근거 검토 방식](docs/AI_UI_REFERENCES.md) · [오류·포커스 점검](docs/UI_FOCUS_AUDIT.md)
 
 ## 기술 및 검증 범위
 

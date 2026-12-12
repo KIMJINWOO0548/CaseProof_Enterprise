@@ -1,0 +1,222 @@
+{
+  "scope": "Disposable synthetic v1 web workspace on Windows. No production, external reviewers or private evaluation data.",
+  "local_date": "2026-12-13",
+  "run": "20261212T164327Z-6c426975",
+  "base_commit": "4a59e5ab16a28e121cd1ff3c2de2798c206c29a9",
+  "tools": {
+    "python": "3.12.10",
+    "node": "26.13.1",
+    "chrome": "158.0.8127.108",
+    "lighthouse": "13.6.0",
+    "ruff": "0.17.6",
+    "biome": "2.6.9",
+    "gitleaks": "8.30.1"
+  },
+  "windows_checks": "Wrapper retries socketpair initialization only on WinError 10014. Zero retries in the passing full and final focused runs.",
+  "checks": [
+    {
+      "command": "python VERIFY_PACKAGE.py",
+      "at": "1ecfba5, local checkout",
+      "exit": 1,
+      "detail": "Untracked .codex environment present. Local tooling is now excluded."
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q",
+      "at": "initial regression while adding the packaging test",
+      "exit": 1,
+      "detail": "CLI 15-second timeout and new exclusion test. CLI passed separately and on rerun."
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/v1/test_workspace_assets.py",
+      "at": "before fix",
+      "exit": 1,
+      "failed": 1
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/test_source_workspace.py::test_local_codex_environment_stays_out_of_source_archive",
+      "at": "before fix",
+      "exit": 1,
+      "failed": 1
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/test_source_workspace.py::test_distribution_rejects_local_tool_settings_and_requires_brand_asset",
+      "at": "before fix",
+      "exit": 1,
+      "failed": 1
+    },
+    {
+      "command": "python -u -m scripts.windows_checks pytest -q --tb=short --durations=8",
+      "at": "intermediate, before final HTTP isolation, UI, distribution and gzip updates",
+      "exit": 0,
+      "passed": 1135,
+      "subtests_passed": 22,
+      "skipped": {
+        "pg17": 467,
+        "numpy": 2,
+        "python_browser": 6
+      },
+      "warnings": 3
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/v1/test_workspace_isolation.py tests/v1/test_workspace_assets.py tests/v1/test_decision_http.py tests/test_source_workspace.py tests/browser/test_case_review.py tests/browser tests/test_ui_assets.py tests/v1/test_workspace.py --tb=short",
+      "at": "final focused checks",
+      "exit": 0,
+      "passed": 17,
+      "skipped": {
+        "python_browser": 6
+      },
+      "warnings": 1
+    },
+    {
+      "command": "python -m scripts.windows_checks scripts.smoke --output <run>/smoke.json",
+      "exit": 0,
+      "passed": 12
+    },
+    {
+      "command": "python -m scripts.windows_checks scripts.check_ui_syntax",
+      "exit": 0
+    },
+    {
+      "command": "node --check service/static/v1.js",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/check_case_review.cjs",
+      "initial_failed": 7,
+      "revocation_before_fix": {
+        "exit": 1,
+        "failed": 4,
+        "passed": 14
+      },
+      "exit": 0,
+      "passed": 18
+    },
+    {
+      "command": "node scripts/check_submit_flow.cjs",
+      "exit": 0,
+      "scenarios": 15
+    },
+    {
+      "command": "node scripts/check_run_comparison.cjs",
+      "exit": 0,
+      "passed": 13
+    },
+    {
+      "command": "node scripts/check_evidence_labels.cjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/v1_ui_probe.js",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/check_uncertain_recovery.cjs",
+      "exit": 0
+    },
+    {
+      "command": "node <run>/browser-revoked.cjs --full",
+      "harness": "Local Node Playwright harness plus scripts/v1_ui_probe.js. Uses a temporary profile, three synthetic actors and a single simulated 403 for a coverage read after approval.",
+      "previous_failures": [
+        "initial login timeout",
+        "harness focus and readiness timing"
+      ],
+      "exit": 0,
+      "document_overflow_px": 0,
+      "viewport_widths": [
+        320,
+        375,
+        390,
+        768,
+        1024,
+        1280,
+        1440
+      ],
+      "page_exceptions": 0
+    },
+    {
+      "command": "lighthouse http://127.0.0.1:18766/v1 --output=json --max-wait-for-load=120000 --max-wait-for-fcp=90000",
+      "scope": "Unauthenticated loopback login under concurrent local work. First attempt returned NO_FCP. Individual runs are not a benchmark.",
+      "runs": [
+        {
+          "version": "before",
+          "exit": 0,
+          "performance": 73,
+          "accessibility": 98,
+          "fcp_s": 4.4,
+          "tabler_bytes": 686313
+        },
+        {
+          "version": "after",
+          "exit": 0,
+          "performance": 80,
+          "accessibility": 100,
+          "fcp_s": 2.4,
+          "tabler_bytes": 89162
+        },
+        {
+          "version": "final CSS",
+          "exit": 0,
+          "performance": 66,
+          "accessibility": 100,
+          "fcp_s": 1.4,
+          "tabler_bytes": 89162
+        }
+      ]
+    },
+    {
+      "command": "ruff check <six new test files> and ruff format --check <six new test files>",
+      "exit": 0
+    },
+    {
+      "command": "ruff check <five existing Python files>",
+      "exit": 1,
+      "baseline": 30,
+      "remaining": 28,
+      "format_check_exit": 1
+    },
+    {
+      "command": "biome check service/static/v1.js service/static/v1.css scripts/check_case_review.cjs scripts/check_submit_flow.cjs --reporter=summary",
+      "exit": 1,
+      "format_differences": 4
+    },
+    {
+      "command": "biome lint service/static/v1.js service/static/v1.css scripts/check_case_review.cjs scripts/check_submit_flow.cjs --reporter=summary",
+      "exit": 0,
+      "warnings": 26
+    },
+    {
+      "command": "gitleaks dir .",
+      "at": "first isolated staged snapshot",
+      "exit": 1,
+      "flags": 24,
+      "detail": "Alerts on synthetic fixtures, historical records and SHA-256 digests. Not a security certification."
+    }
+  ],
+  "limitations": [
+    "Python Playwright optional dependency absent locally. Real browser checks used Node Playwright.",
+    "Independent accessibility, legal, private evaluation and production gates remain open."
+  ],
+  "source_sha256": {
+    "MANIFEST.in": "cabac91250c90f4102b81045ff88a2476a4623fa6315c944fd35740dc7ecf8e1",
+    "VERIFY_PACKAGE.py": "e8be29de6648f8ee3a0c7f16ab1d42e756ff23d384f24dd5a8c87973dfc09a47",
+    "docs/images/v1-case-mobile.jpg": "45c2610c4aa5f4e058b24e9d6b914e6893b2436b3e1f13b9230b9d552a7b93bd",
+    "docs/images/v1-case-review.jpg": "3dbab0fcccc1d56c1e4fccccc22280dd40da7f5d85318a0251a96ce144ff9d97",
+    "pyproject.toml": "a1d93588cfccfc9697434aee4f43aee8e123ad9916e0aa723b8d54c6266e7011",
+    "scripts/check_case_review.cjs": "7ece3176400b5d0715922cf0299996fd365bbf4d27cdcd6f5e07fc9252395240",
+    "scripts/check_distribution.py": "5c71527edc2523a7dcf4f5ab20733e51fc664b000dbf82fed7eeff5c28c230a5",
+    "scripts/check_submit_flow.cjs": "ba0eec4e76e964a83787d417a18b67625a5574420594c99b8a1eeb9197bebf07",
+    "service/api/schemas_v1.py": "dfc7e737f91088482dce098b2144ae96f9b48840084793de2748080ab9f84cd5",
+    "service/domain/evidence.py": "cbb2a3cf6cfa71d717423f5970c2a6343d518dec4ddf45812f691e36d7f61ce1",
+    "service/static/caseproof.svg": "500a1a971ef902dff9f9d20e3a067ec2ea7e0c0f80134bbbe6087105c65876f8",
+    "service/static/v1.css": "c7a400a92cd43bf78977978a7e1a0a71c856fa0b387d942e907afbcd0ce25d3f",
+    "service/static/v1.html": "b27de5f49758637c93c583a438fd2d40bc68a7976b5f928be8fb4f01878126f1",
+    "service/static/v1.js": "fb044cd230f2fe42068eb661b4caa4910ba0864122d1269868cbdcb29b7f5d08",
+    "service/workspace.py": "513818af13c7d951aac76e18390f684c95600d7c9fe7142cf3b70708e769cd56",
+    "tests/browser/test_case_review.py": "db84ba48d7df3502091c880d20ade6e4af7d7b93ee3edc8f5c00b52db5e09bbb",
+    "tests/test_source_workspace.py": "4260ca7d1db9a674817afc33122bec936d17c7f8c18d7f1bf0ef6cddfdc62dcc",
+    "tests/v1/test_decision_http.py": "5c6515ac3f83c532dfe4d8882e94d85832b35a6270d5b2d08f402a870d4db43a",
+    "tests/v1/test_history_matrix.py": "865f6726f5661e3b8fd39b6e5c9c44609177ebe060b51067d3833d398ceb3133",
+    "tests/v1/test_workspace_assets.py": "c4178c8401c9f604baabd83b3e128dd75b7a433058b7fc25293a98f2807d2c1b",
+    "tests/v1/test_workspace_isolation.py": "5907d6c9338de0f91f431efa94206a008d7381c45d845d7ac1b474fbbcf00eda"
+  }
+}

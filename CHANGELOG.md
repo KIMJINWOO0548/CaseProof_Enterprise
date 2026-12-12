@@ -1,5 +1,12 @@
 # Changelog
 
+## Web case review and approval history — 2026-12-13
+
+- Open the applicable clause, policy version, business date and resolution from the latest case. Jump to the matching evaluation input or inspect the current review conditions and recorded decisions.
+- Block accidental submission of an earlier PASS while inputs are edited. Discard stale responses and close an open approval when a subsequent check denies it.
+- Validate the order and snapshot hashes of a loaded approval history before rebuilding the seal. Stored hashes, the baseline API, role separation and request replay remain unchanged.
+- Synchronize the v1 OpenAPI snapshot, including the existing decision reason limits. Compress public v1 assets and exclude local Codex settings from source packages.
+
 ## Native Windows review workspace — 2026-11-24
 
 - Review synthetic changes in a compact native workbench with a request queue, case results, and linked clause evidence. Keep approval and recovery on the existing versioned server workflow.

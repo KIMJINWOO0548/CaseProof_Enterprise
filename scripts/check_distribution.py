@@ -44,6 +44,7 @@ RUNTIME_FILES = {
     "service/static/v1.html",
     "service/static/v1.js",
     "service/static/v1.css",
+    "service/static/caseproof.svg",
     "service/static/vendor/suit/SUIT-Variable.woff2",
     "service/static/vendor/suit/LICENSE.txt",
     "service/static/vendor/suit/PROVENANCE.json",
@@ -82,7 +83,7 @@ def check_paths(names: set[str]) -> None:
         path = PurePosixPath(name)
         require(not path.is_absolute() and ".." not in path.parts,
                 f"Unsafe archive member: {name}")
-        require(not any(part in {".git", ".venv", "__pycache__"} for part in path.parts),
+        require(not any(part in {".git", ".codex", ".venv", "__pycache__"} for part in path.parts),
                 f"Unexpected local state in distribution: {name}")
         require(not path.name.startswith(".env") and
                 path.suffix.lower() not in {".pyc", ".pyo", ".db", ".sqlite", ".sqlite3", ".pem", ".key"},

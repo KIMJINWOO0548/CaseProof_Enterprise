@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Depends
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.security import HTTPBearer
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -193,7 +194,9 @@ def create_workspace_app(session_factory, registry):
     async def workspace_font():
         return FileResponse(ROOT / 'service' / 'static' / 'vendor' / 'suit' / 'SUIT-Variable.woff2', media_type='font/woff2')
 
-    app.mount('/static', StaticFiles(directory=ROOT / 'service' / 'static'), name='static')
+    # Only compress public files. Authenticated JSON and the WOFF2 route stay separate.
+    assets = StaticFiles(directory=ROOT / 'service' / 'static')
+    app.mount('/static', GZipMiddleware(assets, minimum_size=1024, compresslevel=5), name='static')
 
     @app.get('/', include_in_schema=False)
     @app.get('/v1', include_in_schema=False)
