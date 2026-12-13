@@ -17,19 +17,37 @@
       <div class="login-sheet">
         <div class="login-cover">
           <div class="navbar-brand"><img class="brand-mark" alt="" src="/static/caseproof.svg">CaseProof <span class="brand-version">v1</span></div>
-          <p class="cover-title">보험 규칙 변경을<br>근거와 함께 검토하세요.</p>
-          <ol class="cover-route">
-            <li>사례별 판정과 적용 조항 확인</li>
-            <li>현업 검토와 최종 승인</li>
-            <li>승인 당시의 기록 대조</li>
-          </ol>
+          <div class="cover-copy">
+            <p class="cover-title">보험 규칙 변경을<br><strong>근거와 함께</strong> 검토하세요.</p>
+            <p>사례별 판정부터 적용 조항, 승인 당시의 기록까지</p>
+          </div>
+          <svg class="cover-diagram" aria-hidden="true" viewBox="0 0 480 238" fill="none">
+            <g stroke="#426078">
+              <path d="M0 68h480M0 193h480M54 12v214M421 12v214" stroke-dasharray="2 5"/>
+              <path d="M46 68h16m-8-8v16m359 117h16m-8-8v16"/>
+              <path d="M79 57h111l28 28v133H79z" fill="#182F46"/>
+              <path d="M100 92h51m-51 18h96m-96 18h87m-87 18h48m-48 18h94m-94 18h79"/>
+              <path d="M142 36h108l28 28v133H142z" fill="#1E3950"/>
+              <path d="M162 69h37m-37 18h96m-96 18h87m-87 18h48m-48 18h94m-94 18h79"/>
+            </g>
+            <path d="M202 14h117l33 33v130H202z" stroke="#9AD9D5" fill="#10283B" stroke-width="1.5"/>
+            <path d="M319 14v33h33" stroke="#9AD9D5" stroke-width="1.5"/>
+            <path d="M222 43h56" stroke="#69E2CB" stroke-width="5"/>
+            <path d="M222 65h106m-106 15h84m-84 47h58m-58 15h86" stroke="#769CB0" stroke-width="2"/>
+            <path d="M218 91h119v22H218z" fill="#69E2CB" fill-opacity=".18"/>
+            <path d="M222 102h83m11 0h91v25" stroke="#69E2CB" stroke-width="2"/>
+            <circle cx="316" cy="102" r="4" fill="#69E2CB"/>
+            <circle cx="407" cy="157" r="30" fill="#69E2CB"/>
+            <path class="check-stroke" d="m394 157 9 9 17-19" stroke="#101F34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
         <div class="login-form-panel">
-          <h1 id="login-title" class="h2">변경 검토 연결</h1>
+          <h1 id="login-title" class="h2">검토 작업대 연결</h1>
+          <p>검토에 사용할 역할의 토큰을 입력하세요.</p>
           <form id="login-form">
             <label for="token" class="form-label">역할별 접속 토큰</label>
-            <input id="token" type="password" class="form-control mb-3" autocomplete="off" required aria-describedby="token-help" placeholder="발급받은 토큰을 입력하세요">
-            <button class="btn btn-primary" type="submit">작업공간 열기</button>
+            <input id="token" type="password" class="form-control mb-3" autocomplete="off" required aria-describedby="token-help" placeholder="접속 토큰">
+            <button class="btn btn-primary" type="submit">작업공간 열기<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
             <p id="token-help">토큰은 메모리에만 보관합니다. 처리 결과가 불분명한 합성 요청은 이 브라우저에 저장되며 같은 계정으로 다시 연결하면 복구할 수 있습니다.</p>
           </form>
         </div>
@@ -52,7 +70,7 @@
       <main id="main" tabindex="-1" class="container-xl py-4">
         <div class="toolbar workspace-heading mb-4">
           <div class="heading-copy">
-            <h1 class="page-title">변경 검토</h1>
+            <h1 class="page-title">보험 규칙 검토</h1>
           </div>
           <div class="btn-list">
             <button id="refresh" class="btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>새로고침</button>
@@ -75,14 +93,14 @@
         <div class="workspace-grid">
           <section class="card queue-panel" aria-labelledby="queue-title">
             <div class="card-header">
-              <h2 id="queue-title" class="card-title" tabindex="-1">작업함</h2>
+              <h2 id="queue-title" class="card-title" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13 6 4h12l3 9v7H3zm0 0h5l2 3h4l2-3h5"/></svg>작업함</h2>
               <div class="filters">
                 <div>
-                  <label for="search" class="form-label">제목·ID 검색</label>
-                  <input id="search" type="search" class="form-control">
+                  <label for="search" class="visually-hidden">제목·ID 검색</label>
+                  <input id="search" type="search" class="form-control" placeholder="제목·ID 검색">
                 </div>
                 <div>
-                  <label for="status-filter" class="form-label">상태</label>
+                  <label for="status-filter" class="visually-hidden">상태</label>
                   <select id="status-filter" class="form-select">
                     <option value="">모든 상태</option>
                     <option value="DRAFT">작성·평가</option>
@@ -90,6 +108,7 @@
                     <option value="PENDING_RELEASE">최종 검토 대기</option>
                     <option value="REJECTED">반려</option>
                     <option value="APPROVED_FOR_DEMO">데모 승인</option>
+                    <option value="INTEGRITY_INVALID">기록 무결성 오류</option>
                   </select>
                 </div>
               </div>
@@ -99,22 +118,30 @@
           </section>
 
           <div class="review-grid">
-            <section class="card card-body" aria-labelledby="detail-title">
+            <section class="card card-body detail-panel" aria-labelledby="detail-title">
               <div class="detail-tools">
-                <h2 id="detail-title" class="h2" tabindex="-1">변경 상세</h2>
+                <h2 id="detail-title" class="h2" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zm9 0v6h5M9 12h6m-6 4h4"/></svg>변경 상세</h2>
                 <button id="return-queue" class="btn btn-link" type="button" hidden>작업함으로</button>
               </div>
               <div id="detail" aria-busy="false">작업함에서 변경을 선택하세요.</div>
             </section>
             <aside class="card card-body evidence-panel" aria-label="검토 근거">
+              <section class="review-guide" aria-label="검토 순서">
+                <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M3 4l1 1 2-2M3 11l1 1 2-2M3 18l1 1 2-2"/></svg>검토 순서</h2>
+                <ol>
+                  <li><strong>사례와 적용 조항</strong>작업함에서 요청을 선택하고 판정에 적용된 규칙과 업무 기준일을 확인하세요.</li>
+                  <li><strong>검토 조건과 결정 사유</strong>평가 결과와 현재 출처 요건을 대조하세요. 현업 검토와 최종 승인은 서로 다른 사람이 맡습니다.</li>
+                  <li><strong>승인 기록 검증</strong>승인 당시의 근거와 최신 증거를 조회해 기록의 무결성을 확인하세요.</li>
+                </ol>
+              </section>
               <section aria-labelledby="review-title">
-                <h2 id="review-title" tabindex="-1">검토 기록</h2>
+                <h2 id="review-title" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M8 3h8v4H8zm0 11 3 3 5-6"/></svg>검토 기록</h2>
                 <p class="evidence-intro">승인에는 현재 출처 요건, 평가 통과, 검토 단계, 역할 분리 조건이 적용됩니다.</p>
                 <button id="load-review" class="btn" type="button" disabled>현재 조건과 결정 사유 조회</button>
                 <div id="review-record" aria-live="polite"></div>
               </section>
               <section aria-labelledby="evidence-title">
-                <h2 id="evidence-title" tabindex="-1">증거 확인</h2>
+                <h2 id="evidence-title" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zm-4 9 3 3 5-5"/></svg>증거 확인</h2>
                 <button id="load-evidence" class="btn mb-3" type="button" disabled>최신 증거 조회</button>
                 <div id="evidence" aria-live="polite">선택 후 별도로 조회하세요.</div>
               </section>

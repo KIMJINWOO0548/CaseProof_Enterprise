@@ -4,27 +4,31 @@
 
 합성 데이터로 변경 전후 판정을 비교하고, 실패한 사례의 조항·규칙 버전·업무 기준일을 확인할 수 있습니다. 요청자, 현업 검토자, 최종 승인자는 각자의 권한으로 같은 요청을 처리합니다.
 
-[Windows x64 다운로드](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/releases/latest) · [Windows 실행 안내](desktop/README.ko.md) · [웹 시작 안내](START_HERE.md)
+[최신 main Windows 빌드](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/actions/workflows/ci.yml?query=branch%3Amain) · [Windows 실행 안내](desktop/README.ko.md) · [웹 시작 안내](START_HERE.md)
 
-![CaseProof Windows 15초 시연. 실패 사례에서 적용 조항을 확인하고, 승인 결과를 복구한 뒤 두 평가 실행을 비교합니다.](docs/images/caseproof-windows-demo.gif)
+![Windows에서 통과 두 건, 실패 한 건, 미확정 한 건을 나란히 보고 선택한 사례의 적용 조항을 대조하는 화면](docs/images/windows-case-review.png)
 
-*합성 데이터로 실행한 Windows 포터블 앱의 화면을 15초로 편집했습니다.*
+*합성 사례를 사용한 실제 실행 화면입니다. [Windows 로그인](docs/images/windows-sign-in.png) · [웹 로그인](docs/images/web-sign-in.png) · [모바일 검토](docs/images/web-review-mobile.jpg)*
 
 ## Windows 작업대
 
 한 창에서 요청을 열고 실패·미확정 사례를 살펴보며 저장된 평가를 비교합니다. 판정 옆에서 적용 조항, 규칙 버전, 업무 기준일을 확인할 수 있습니다. 웹과 같은 `/api/v1`을 사용하며, 검토자 역할을 분리하고 응답 유실 후 원래 결정 결과를 복구합니다.
 
-![CaseProof Windows 작업대의 요청 목록, 사례 판정 표와 적용 조항](docs/images/windows-workbench-density.png)
+**작업 현황**에서 단계를 고르면 해당 요청만 작업함에 남습니다. 검증 사례를 필터링해도 하단 막대는 저장된 전체 실행의 판정 분포를 유지합니다. [좁은 창](docs/images/windows-inline-review.png)에서는 선택한 행 아래에서 근거를 읽을 수 있습니다.
 
-[실행과 로컬 빌드](desktop/README.ko.md) · [Windows UI 자동화 검증](docs/evidence/windows-workbench-density-checks.json) · [main CI와 Windows 빌드 결과](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/actions/workflows/ci.yml?query=branch%3Amain)
+![Windows 작업 현황에서 단계별 요청 건수를 확인하는 화면](docs/images/windows-queue.png)
+
+[실행과 로컬 빌드](desktop/README.ko.md) · [화면 검증 기록](docs/evidence/workbench-design-20261213.json) · [이전 버전 15초 시연](docs/images/caseproof-windows-demo.gif) · [게시된 릴리스](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/releases/latest)
 
 ## 웹 검토 작업대
 
 작업함에서 변경을 열고 **근거 보기**를 선택하면 해당 사례의 조항·규칙·정책 버전과 업무 기준일을 볼 수 있습니다. 실패 사례에서는 새 평가 입력으로 바로 이동합니다. 입력을 바꾸거나 CSV를 고르면 재평가 전까지 이전 PASS를 실수로 제출할 수 없도록 제출을 잠급니다.
 
-![합성 요청의 적용 조항과 두 검토자의 결정 사유를 함께 표시한 웹 작업대](docs/images/v1-case-review.jpg)
+![웹 작업 현황의 단계별 요청 건수와 규칙 팩별 검토 현황](docs/images/web-queue.png)
 
-**현재 조건과 결정 사유 조회**에서 저장된 평가, 지금의 출처 요건과 검토자별 사유를 대조하세요. **최신 증거 조회**는 승인 당시의 무결성과 현재 출처 적격성을 구분합니다. [모바일 실패 사례](docs/images/v1-case-mobile.jpg)에서는 상단 바로가기로 작업함·상세·검토 기록·증거를 오갈 수 있습니다.
+**현재 조건과 결정 사유 조회**에서 저장된 평가, 지금의 출처 요건과 검토자별 사유를 대조하세요. **최신 증거 조회**는 승인 당시의 무결성과 현재 출처 적격성을 구분합니다. [모바일 실패 사례](docs/images/web-review-mobile.jpg)에서는 상단 바로가기로 작업함·상세·검토 기록·증거를 오갈 수 있습니다.
+
+![합성 요청의 적용 조항과 두 검토자의 결정 사유를 함께 표시한 웹 작업대](docs/images/web-review.jpg)
 
 웹은 CDN 없이 번들된 [Tabler 1.7.3](https://docs.tabler.io/ui/getting-started)과 OFL-1.1 SUIT 글꼴을 사용합니다. [화면 설계](docs/VISUAL_DESIGN.md) · [참고 제품의 근거 검토 방식](docs/AI_UI_REFERENCES.md) · [오류·포커스 점검](docs/UI_FOCUS_AUDIT.md)
 

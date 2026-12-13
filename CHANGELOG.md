@@ -1,5 +1,11 @@
 # Changelog
 
+## Windows and web review workspaces — 2026-12-13
+
+- Start with the authorized queue grouped by review stage. Select a stage to filter the queue and inspect the request counts by rule pack on the web.
+- Show the complete saved evaluation distribution while filtering cases. Keep the selected verdict next to its evidence and the current actor visible at narrow Windows widths.
+- Introduce matching document and checkmark artwork, a dark Windows workspace and a light web reading surface. Include captures from the desktop client and Chrome in the review guides.
+
 ## Web case review and approval history — 2026-12-13
 
 - Open the applicable clause, policy version, business date and resolution from the latest case. Jump to the matching evaluation input or inspect the current review conditions and recorded decisions.

@@ -266,7 +266,11 @@ function Login-Role([string]$Role) {
     Set-Ui 'EndpointInput' $fixture.url
     Set-Ui 'TokenInput' $fixture.tokens.$Role
     Invoke-Ui 'LoginButton'
-    Wait-Qa "login of synthetic role $Role" { (Read-Ui 'ActorText') -match [regex]::Escape($Role) } 25 | Out-Null
+    Wait-Qa "login of synthetic role $Role" {
+        $refresh = Find-Ui 'RefreshButton'
+        $refresh -and $refresh.Current.IsEnabled -and (Test-VisibleUi 'ActorText') -and
+            (Read-Ui 'ActorText') -match [regex]::Escape($Role)
+    } 25 | Out-Null
 }
 
 function Capture-Desktop([string]$Filename, [IntPtr]$WindowHandle = $mainWindow) {
@@ -514,9 +518,12 @@ function Test-MixedCaseNavigation($MixedPreset) {
         (Read-Ui 'ProofStatus') -match 'qa-1-window-failed' -and (Read-Ui 'ProofContent') -match 'L-1.+v1'
     } | Out-Null
     Capture-Desktop '08-native-mixed-outcomes-wide.png'
+    Assert-Qa ((Read-Ui 'AttentionTotal') -eq '확인 필요 2건') 'The attention summary must combine the failed and inconclusive cases.'
+    Assert-Qa ((Read-Ui 'SelectedOutcome') -eq '실패') 'The evidence verdict must match the selected case.'
     Test-WideWorkflowBounds
     Select-CaseFilter 'CaseFilterAttention'
     Wait-Qa 'only two cases remain in attention filter' { @(Get-DataGridRows 'EvaluationGrid').Count -eq 2 } | Out-Null
+    Assert-Qa ((Read-Ui 'AttentionTotal') -eq '확인 필요 2건' -and (Read-Ui 'ReviewSignal') -match '검증 4건') 'A filter must not shrink the saved run summary.'
     Select-EvaluationCase 'qa-1-window-failed'
     Invoke-Ui 'NextCaseButton'
     try {
@@ -646,7 +653,9 @@ try {
         $profile = Join-Path $practice 'fixture.json'
         if (!(Test-Path -LiteralPath $profile)) { return }
         $config = Get-Content -LiteralPath $profile -Raw | ConvertFrom-Json
-        try { if ((Invoke-WebRequest -Uri ($config.url + '/v1') -TimeoutSec 2).StatusCode -eq 200) { $config } } catch [System.Net.Http.HttpRequestException] {}
+        try { if ((Invoke-WebRequest -Uri ($config.url + '/v1') -TimeoutSec 2).StatusCode -eq 200) { $config } }
+        catch [System.Net.Http.HttpRequestException] {}
+        catch [System.Threading.Tasks.TaskCanceledException] {} # Retry inside the same startup deadline.
     } 30
     $catalog = Api-Qa Get '/workspace' analyst
     $preset = $catalog.presets | Where-Object id -eq 'lantern'
@@ -657,7 +666,22 @@ try {
     }
 
     Start-Desktop
+    if ($VerifyRedesign) {
+        Wait-Qa 'visible sign-in view' { Test-VisibleUi 'TokenInput' } | Out-Null
+        Capture-Desktop '00-native-login.png'
+    }
     Login-Role 'analyst'
+    if ($VerifyRedesign) {
+        Wait-Qa 'the authorized queue and overview are ready' {
+            (Read-Ui 'QueueSummary') -eq '전체 2건' -and (Read-Ui 'QueueTotal') -eq '2'
+        } | Out-Null
+        Capture-Desktop '00-native-workspace.png'
+        Assert-Qa ((Read-Ui 'DraftCount') -eq '2') 'The starting workspace should show its two actual draft requests.'
+        Invoke-Ui 'ShowDrafts'
+        Wait-Qa 'draft filter applied' { (Read-Ui 'QueueSummary') -match '검색 결과 2건 / 전체 2건' } | Out-Null
+        Invoke-Ui 'ShowAllRequests'
+        Wait-Qa 'stage filter reset' { (Read-Ui 'QueueSummary') -eq '전체 2건' } | Out-Null
+    }
     if ($AssertCaseControlsOnly) {
         Select-Ui (Wait-Qa 'evaluation tab' { Find-Ui 'EvaluationTab' })
         Assert-Qa ([bool](Find-Ui 'CaseFilterInput')) 'The native evaluation view does not expose its case filter.'

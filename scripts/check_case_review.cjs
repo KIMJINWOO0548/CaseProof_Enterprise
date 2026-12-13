@@ -251,6 +251,71 @@ test('entry by workflow stage uses the existing authorized queue without reading
   assert.equal(ui.get('jump-PENDING_RELEASE'), null);
 });
 
+test('the overview accounts for integrity failures without fetching or inventing evaluations', async () => {
+  const ui = await app({ openFirst: false, decisionStage: 'INTEGRITY_INVALID' });
+  const stage = ui.get('jump-INTEGRITY_INVALID');
+  assert.ok(stage);
+  assert.match(stage.textContent, /무결성 오류/);
+  assert.match(stage.textContent, /1건/);
+  assert.doesNotMatch(ui.get('detail').textContent, /PASS|FAIL/);
+  assert.equal(ui.get('pack-summary'), null);
+  stage.onclick();
+  assert.equal(ui.get('status-filter').value, 'INTEGRITY_INVALID');
+  assert.equal(ui.get('queue-summary').textContent, '검색 결과 1건 / 전체 1건');
+  assert.equal(ui.calls.length, 2);
+});
+
+test('pack counts describe the whole authorized queue without opening hidden records', async () => {
+  const ui = await app({ openFirst: false, decisionStage: 'PENDING_RELEASE' });
+  const summary = ui.get('pack-summary');
+  assert.ok(summary);
+  const row = summary.children.find(el => el.tagName === 'TBODY').children[0];
+  assert.deepEqual(row.children.map(cell => cell.textContent), ['synthetic', '0', '1', '0', '0']);
+  ui.get('search').value = 'no match';
+  ui.get('search').oninput();
+  assert.equal(ui.get('pack-summary').textContent, summary.textContent);
+  assert.equal(ui.calls.length, 2);
+  await ui.get('switch-role').onclick();
+  assert.equal(ui.get('pack-summary'), null);
+});
+
+test('stage controls belong to the overview, clear search and allow resetting the filter', async () => {
+  const ui = await app({ openFirst: false, decisionStage: 'PENDING_DOMAIN_REVIEW' });
+  const stage = ui.get('jump-PENDING_DOMAIN_REVIEW');
+  assert.equal(stage.closest('section')?.id, 'queue-overview');
+  ui.get('search').value = 'unmatched title';
+  ui.get('search').oninput();
+  assert.equal(ui.get('queue-summary').textContent, '검색 결과 0건 / 전체 1건');
+  stage.onclick();
+  assert.equal(ui.get('search').value, '');
+  assert.equal(ui.get('status-filter').value, 'PENDING_DOMAIN_REVIEW');
+  assert.equal(ui.focused.id, 'queue-title');
+  ui.get('status-filter').value = '';
+  ui.get('status-filter').onchange();
+  assert.equal(ui.get('queue-summary').textContent, '전체 1건');
+  assert.equal(ui.calls.length, 2);
+});
+
+test('latest verdict counts use all saved cases and stay fixed across the attention filter', async () => {
+  const ui = await app({ initial: 'BLOCK', runOverrides: { case_results: [
+    { case_id: 'a', complete: true, verdict: 'PASS' },
+    { case_id: 'b', complete: true, verdict: 'FAIL' },
+    { case_id: 'c', complete: false, verdict: 'INCONCLUSIVE' },
+    { case_id: 'd', complete: true, verdict: 'PASS' },
+  ] } });
+  const breakdown = ui.get('run-breakdown');
+  assert.ok(breakdown);
+  assert.match(breakdown.textContent, /통과 2건/);
+  assert.match(breakdown.textContent, /실패 1건/);
+  assert.match(breakdown.textContent, /미확정 1건/);
+  const all = breakdown.textContent;
+  ui.get('only-flagged').onclick();
+  assert.equal(ui.get('inspect-case-0').hidden, true);
+  assert.equal(ui.get('run-breakdown').textContent, all);
+  assert.equal(ui.get('submit-change').disabled, true);
+  assert.equal(ui.calls.length, 3);
+});
+
 test('an empty workspace explains the available next action by role', async () => {
   const analyst = await app({ openFirst: false, emptyQueue: true });
   assert.match(analyst.get('detail').textContent, /새 변경 요청/);

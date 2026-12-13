@@ -47,7 +47,7 @@ public partial class MainWindow : Window
     private bool reading;
     private bool queueOpen = true;
     private bool proofOpen = true;
-    private double queueWidth = 216;
+    private double queueWidth = 236;
     private double proofWidth = 304;
     private string ChangeId => selected.Text("change_id");
     private int Revision => selected.Number("revision");
@@ -133,7 +133,15 @@ public partial class MainWindow : Window
         };
         ReviewTabs.SelectionChanged += (_, change) =>
         {
-            if (!ReferenceEquals(change.Source, ReviewTabs) || !HasSelection) return;
+            if (!ReferenceEquals(change.Source, ReviewTabs)) return;
+            if (OverviewTab.IsSelected && HasSelection)
+            {
+                ClearChange();
+                SyncQueueSelection();
+                StatusText.Text = "단계를 선택하면 작업함에 해당 요청을 표시합니다.";
+                return;
+            }
+            if (!HasSelection) return;
             if (EvaluationTab.IsSelected) RenderSelectedCase(open: false);
             else if (ComparisonTab.IsSelected && storedComparison is { } comparison) RenderComparisonProof(comparison);
             else RenderProof();
@@ -187,6 +195,7 @@ public partial class MainWindow : Window
             WorkspacePane.Visibility = Visibility.Visible;
             LoginStatus.Text = "";
             await RefreshCoreAsync();
+            ReviewTabs.SelectedItem = OverviewTab;
             if (ActualWidth > 950) SearchInput.Focus();
         }
         catch (Exception error) { ShowError(error); }
@@ -200,6 +209,8 @@ public partial class MainWindow : Window
         client?.Dispose();
         client = null;
         queue.Clear();
+        StageRows.ItemsSource = null;
+        QueueTotal.Text = WaitingCount.Text = "";
         SearchInput.Text = "";
         FilterInput.SelectedIndex = 0;
         FilterQueue();
@@ -282,6 +293,9 @@ public partial class MainWindow : Window
 
     private void UpdateControls()
     {
+        OverviewTab.IsEnabled = !busy && !reading;
+        StageRows.IsEnabled = !busy && !reading;
+        ShowAllRequests.IsEnabled = !busy && !reading;
         LoginButton.IsEnabled = !busy;
         SwitchRoleButton.IsEnabled = !busy;
         RefreshButton.IsEnabled = client is not null && !busy;
@@ -380,10 +394,15 @@ public partial class MainWindow : Window
             var results = await session.ChangesAsync(count => QueueSummary.Text = $"조회 중 · {count}건 수신", closing.Token);
             queue = results.Select(row => new ChangeRow(row.Text("change_id"), row.Text("title"), PhaseName(row.Text("status")), row.Text("status"),
                 row.Number("revision").ToString(CultureInfo.InvariantCulture), row.Text("pack_version_id"))).ToList();
+            PopulateOverview();
             FilterQueue();
         }
         catch
         {
+            queue.Clear();
+            FilterQueue();
+            StageRows.ItemsSource = null;
+            QueueTotal.Text = WaitingCount.Text = "";
             QueueSummary.Text = "목록 조회 실패 · 새로고침으로 다시 확인";
             ClearChange();
             throw;
@@ -398,12 +417,14 @@ public partial class MainWindow : Window
         caseRows.Clear();
         coverageNotice = "";
         showingCaseEvidence = false;
-        ChangeTitle.Text = "검토할 요청을 선택하세요";
-        ChangeMeta.Text = "";
+        ChangeTitle.Text = "변경 요청 현황";
+        ChangeMeta.Text = reading ? "" : "단계를 선택해 검토할 요청을 찾으세요.";
         ChangeMeta.ToolTip = null;
         StageText.Text = "";
         StatusBadge.Tag = "neutral";
         ReviewSignal.Text = "";
+        RunBreakdown.Visibility = Visibility.Collapsed;
+        SelectedOutcome.Text = "";
         ComparisonGrid.ItemsSource = EvaluationGrid.ItemsSource = HistoryGrid.ItemsSource = null;
         EvaluationGrid.Tag = "";
         CaseFilterSummary.Text = "";
@@ -490,6 +511,7 @@ public partial class MainWindow : Window
         ReviewSignal.Text = cases.Count == 0
             ? "평가 실행 없음"
             : $"검증 {cases.Count}건   ·   통과 {passed}   ·   실패 {failed}" + (unresolved == 0 ? "" : $"   ·   미확정 {unresolved}");
+        ShowDistribution(passed, failed, unresolved);
         StatusBadge.Tag = Phase switch
         {
             "APPROVED_FOR_DEMO" => "accepted", "REJECTED" => "hold", "DRAFT" => "neutral", _ => "active"
@@ -811,6 +833,13 @@ public partial class MainWindow : Window
     {
         if (QueueColumn is null || ProofColumn is null) return;
         var compact = ActualWidth < 796;
+        Wordmark.Visibility = ActualWidth >= 1070 ? Visibility.Visible : Visibility.Collapsed;
+        OverviewGraphic.Visibility = ActualWidth >= 1150 ? Visibility.Visible : Visibility.Collapsed;
+        ActorText.MaxWidth = ActualWidth < 925 ? 96 : 150;
+        ShowOverviewGuide.Visibility = HasSelection || reading ? Visibility.Collapsed : Visibility.Visible;
+        ProofTextScroll.Visibility = InspectorHeader.Visibility = ShowOverviewGuide.Visibility == Visibility.Visible
+            ? Visibility.Collapsed : Visibility.Visible;
+        SelectedOutcome.Visibility = showingCaseEvidence ? Visibility.Visible : Visibility.Collapsed;
         var inline = compact && proofOpen && showingCaseEvidence && EvaluationTab.IsSelected
             && EvaluationGrid.SelectedItem is CaseRow;
         var showQueue = queueOpen;
@@ -833,8 +862,8 @@ public partial class MainWindow : Window
             RunDiffGrid.Columns[4].Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
             RunDiffGrid.RowHeight = compact ? 48 : 36;
         }
-        ToggleQueueButton.Content = showQueue ? "목록 접기" : "목록 열기";
-        ToggleProofButton.Content = showProof || inline ? "근거 접기" : "근거 열기";
+        ToggleQueueButton.Content = compact ? "목록" : showQueue ? "목록 접기" : "목록 열기";
+        ToggleProofButton.Content = compact ? "근거" : showProof || inline ? "근거 접기" : "근거 열기";
     }
 
     private void ToggleQueue()
@@ -872,7 +901,7 @@ public partial class MainWindow : Window
         if (QueuePane.IsVisible) panes.Add((QueuePane, QueueList));
         var reviewTarget = EvaluationTab.IsSelected ? EvaluationGrid : (UIElement)ReviewTabs;
         panes.Add((ReviewTabs, reviewTarget));
-        if (ProofPane.IsVisible) panes.Add((ProofPane, ProofContent));
+        if (ProofContent.IsVisible) panes.Add((ProofPane, ProofContent));
         var decision = new[] { RecoveryButton, ApproveButton, SubmitButton, EvaluateButton, RejectButton, CorrectButton }
             .FirstOrDefault(button => button.IsVisible && button.IsEnabled);
         panes.Add((DecisionBar, decision is null ? DecisionBar : decision));

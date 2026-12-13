@@ -7,61 +7,154 @@
         FontFamily="Segoe UI, Malgun Gothic" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Grid Background="{StaticResource CanvasBrush}">
-        <Grid x:Name="LoginPane" AutomationProperties.AutomationId="LoginPane">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="44" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="35" />
-            </Grid.RowDefinitions>
-            <Border Background="{StaticResource ChromeBrush}" BorderBrush="{StaticResource ChromeRuleBrush}"
-                    BorderThickness="0,1,0,0" Padding="16,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="14"
-                               Foreground="{StaticResource ChromeMutedBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="작업공간 연결" Margin="8,0,0,0" FontSize="14" FontWeight="SemiBold"
-                               Foreground="{StaticResource ChromeInkBrush}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Border>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          VerticalContentAlignment="Center">
-                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource RuleBrush}"
-                        BorderThickness="1" CornerRadius="10" Width="468"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,22">
-                    <StackPanel>
-                        <Border Background="{StaticResource QueueBrush}" BorderBrush="{StaticResource RuleBrush}"
-                                BorderThickness="0,0,0,1" CornerRadius="10,10,0,0" Padding="24,20,24,18">
-                            <StackPanel>
-                                <TextBlock Text="검토 작업대에 연결" FontSize="23" FontWeight="SemiBold"
-                                           AutomationProperties.HeadingLevel="Level1" />
-                                <TextBlock Text="CaseProof 서버의 역할별 토큰으로 연결하세요." Style="{StaticResource MetaText}"
-                                           TextWrapping="Wrap" Margin="0,6,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <StackPanel Margin="24,20,24,22">
-                            <Label Content="서버 주소" Style="{StaticResource InputLabel}" Target="{Binding ElementName=EndpointInput}" />
-                            <TextBox x:Name="EndpointInput" AutomationProperties.AutomationId="EndpointInput"
-                                     AutomationProperties.Name="서버 주소" Text="http://127.0.0.1:8766" Margin="0,0,0,13" />
-                            <Label Content="역할별 접속 토큰" Style="{StaticResource InputLabel}" Target="{Binding ElementName=TokenInput}" />
-                            <PasswordBox x:Name="TokenInput" AutomationProperties.AutomationId="TokenInput"
-                                         AutomationProperties.Name="역할별 접속 토큰" Margin="0,0,0,14" />
-                            <DockPanel LastChildFill="True">
-                                <Button x:Name="LoginButton" Content="작업공간 열기" AutomationProperties.AutomationId="LoginButton"
-                                        Style="{StaticResource PrimaryButton}" IsDefault="True" DockPanel.Dock="Right" MinWidth="128" />
-                                <TextBlock Text="토큰은 연결 중에만 사용됩니다." Style="{StaticResource MetaText}"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
-                            </DockPanel>
-                            <TextBlock x:Name="LoginStatus" AutomationProperties.AutomationId="LoginStatus"
-                                       AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource WarningBrush}"
-                                       TextWrapping="Wrap" Margin="0,9,0,0" />
-                        </StackPanel>
+        <Grid x:Name="LoginPane" AutomationProperties.AutomationId="LoginPane" Background="#0B1321">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="49*" />
+                <ColumnDefinition Width="51*" MinWidth="348" />
+            </Grid.ColumnDefinitions>
+            <Grid ClipToBounds="True">
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.88,1">
+                        <GradientStop Color="#101F34" Offset="0" />
+                        <GradientStop Color="#142C44" Offset="0.62" />
+                        <GradientStop Color="#0D202F" Offset="1" />
+                    </LinearGradientBrush>
+                </Grid.Background>
+                <Grid Margin="32,30,32,24" MaxWidth="490">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="0.22*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="1*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                        <Canvas Width="36" Height="36" VerticalAlignment="Center">
+                            <Path Fill="#69E2CB" Data="M3,9 A6,6 0 0 1 9,3 H23 L33,13 V27 A6,6 0 0 1 27,33 H3 Z" />
+                            <Path Fill="#348F89" Data="M22,3 V14 H33 Z" />
+                            <Path Stroke="#0B1C2F" StrokeThickness="3.3" StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M10,19 L15,24 26,13" />
+                        </Canvas>
+                        <TextBlock Margin="9,0,0,2" Text="CaseProof" FontFamily="Segoe UI" FontWeight="SemiBold"
+                                   FontSize="24" Foreground="#F1F6FB" VerticalAlignment="Center" />
                     </StackPanel>
-                </Border>
-            </ScrollViewer>
-            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource RuleBrush}"
-                    BorderThickness="0,1,0,0" Padding="16,0">
-                <TextBlock Text="합성 검토 환경 · 실제 보험 판정이나 운영 배포와 독립된 데모입니다."
-                           Style="{StaticResource MetaText}" VerticalAlignment="Center" />
-            </Border>
+                    <Viewbox Grid.Row="2" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,12,0,0">
+                        <TextBlock FontSize="38" FontWeight="Bold" LineHeight="54" Foreground="#F1F6FB">적용 조항부터<LineBreak /><Run Foreground="#69E2CB">승인 사유</Run>까지 한눈에</TextBlock>
+                    </Viewbox>
+                    <Viewbox Grid.Row="3" Stretch="Uniform" MaxHeight="440" Margin="0,12,0,0" IsHitTestVisible="False">
+                        <Canvas Width="480" Height="414" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Ellipse Width="364" Height="364" Canvas.Left="58" Canvas.Top="24"
+                                     Stroke="#35506B" StrokeThickness="1" />
+                            <Ellipse Width="414" Height="414" Canvas.Left="33" Canvas.Top="0"
+                                     Stroke="#335069" StrokeDashArray="2 8" StrokeThickness="1.3" />
+                            <Path Stroke="#6A97A7" StrokeThickness="1.5" Data="M26,207 H40 M33,200 V214 M440,207 H454 M447,200 V214" />
+                            <Canvas Width="226" Height="292" Canvas.Left="148" Canvas.Top="60" RenderTransformOrigin="0.5,0.5">
+                                <Canvas.RenderTransform><RotateTransform Angle="12" /></Canvas.RenderTransform>
+                                <Rectangle Width="226" Height="292" RadiusX="8" RadiusY="8" Fill="#19364D" Stroke="#53829A" />
+                                <Path Fill="#336377" Data="M226,52 H238 Q242,52 242,56 V90 Q242,94 238,94 H226 Z" />
+                                <Path Fill="#427E87" Data="M226,100 H238 Q242,100 242,104 V138 Q242,142 238,142 H226 Z" />
+                            </Canvas>
+                            <Canvas Width="236" Height="304" Canvas.Left="112" Canvas.Top="55" RenderTransformOrigin="0.5,0.5">
+                                <Canvas.RenderTransform><RotateTransform Angle="-8" /></Canvas.RenderTransform>
+                                <Path Data="M9,0 H190 L236,46 V295 Q236,304 227,304 H9 Q0,304 0,295 V9 Q0,0 9,0 Z"
+                                      Stroke="#91B5C9" StrokeThickness="1.5">
+                                    <Path.Fill>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#335572" Offset="0" />
+                                            <GradientStop Color="#203D58" Offset="0.58" />
+                                            <GradientStop Color="#182F49" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Path.Fill>
+                                    <Path.Effect><DropShadowEffect Color="#050C1A" Direction="288" ShadowDepth="14" BlurRadius="28" Opacity="0.42" /></Path.Effect>
+                                </Path>
+                                <Path Fill="#52798F" Stroke="#91B5C9" StrokeThickness="1.5" Data="M190,0 V38 Q190,46 198,46 H236 Z" />
+                                <TextBlock Canvas.Left="26" Canvas.Top="26" Text="보험약관" FontSize="23" FontWeight="Bold" Foreground="#E2F2FA" />
+                                <Path Stroke="#78A5B9" StrokeThickness="1" Data="M26,75 H210 M26,229 H210" />
+                                <Path Stroke="#A2BECE" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M28,101 H133 M28,116 H196 M28,131 H159 M28,186 H190 M28,201 H114" />
+                                <Rectangle Canvas.Left="20" Canvas.Top="144" Width="194" Height="28" RadiusX="4" RadiusY="4"
+                                           Fill="#214F5F" Stroke="#69E2CB" StrokeThickness="1.4" />
+                                <TextBlock Canvas.Left="28" Canvas.Top="143" FontSize="19" Text="§" Foreground="#69E2CB" FontFamily="Georgia" />
+                                <Path Stroke="#69E2CB" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M48,158 H153 M167,158 H199" />
+                                <Path Stroke="#8EB6CA" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M28,268 C48,254 71,230 64,245 C60,257 34,284 43,277 C60,268 86,244 82,255 Q67,279 103,259 Q96,269 139,263" />
+                            </Canvas>
+                            <Canvas Canvas.Left="284" Canvas.Top="232" Width="128" Height="128" RenderTransformOrigin="0.5,0.5">
+                                <Canvas.RenderTransform><RotateTransform Angle="9" /></Canvas.RenderTransform>
+                                <Path Fill="#319B92" Stroke="#62D7C3" StrokeThickness="1.4"
+                                      Data="M29,94 L18,151 40,140 57,157 66,104 Z M66,108 L83,154 98,134 121,140 99,89 Z" />
+                                <Ellipse Width="128" Height="128" Fill="#133E48" Stroke="#69E2CB" StrokeThickness="2" />
+                                <Ellipse Width="114" Height="114" Canvas.Left="7" Canvas.Top="7"
+                                         Stroke="#69E2CB" StrokeThickness="6" StrokeDashArray="0.31 0.68" />
+                                <Ellipse Width="94" Height="94" Canvas.Left="17" Canvas.Top="17" Fill="#69E2CB" />
+                                <Path Data="M40,66 L57,82 88,44" Stroke="#102F39" StrokeThickness="9"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Canvas>
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
+            </Grid>
+            <Grid Grid.Column="1">
+                <Grid.Resources>
+                    <Style x:Key="ConnectionField" TargetType="Border">
+                        <Setter Property="MinHeight" Value="46" />
+                        <Setter Property="Background" Value="#101F34" />
+                        <Setter Property="BorderBrush" Value="#4B627D" />
+                        <Setter Property="BorderThickness" Value="1" />
+                        <Setter Property="CornerRadius" Value="7" />
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#8EACC2" /></Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#69E2CB" /></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Resources>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                              VerticalAlignment="Center" HorizontalContentAlignment="Stretch" Focusable="False">
+                    <StackPanel MaxWidth="390" Margin="26,24">
+                        <TextBlock Text="작업공간 연결" FontSize="29" FontWeight="Bold" Foreground="#F1F6FB"
+                                   AutomationProperties.HeadingLevel="Level1" />
+                        <TextBlock Text="서버 주소와 역할별 접속 토큰을 입력하세요." Foreground="#A0B3C9"
+                                   FontSize="14" Margin="0,8,0,30" TextWrapping="Wrap" />
+                        <Label Target="{Binding ElementName=EndpointInput}" Style="{StaticResource InputLabel}" Content="서버 주소"
+                               FontSize="14" Padding="0,0,0,8" Foreground="#E2ECF7" />
+                        <Border Style="{StaticResource ConnectionField}" Margin="0,0,0,18">
+                            <Grid>
+                                <TextBox x:Name="EndpointInput" AutomationProperties.AutomationId="EndpointInput"
+                                         AutomationProperties.Name="서버 주소" Text="http://127.0.0.1:8766" FontSize="15"
+                                         Foreground="#F1F6FB" BorderThickness="0" Background="Transparent" Padding="42,6,12,6" />
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE774;" Margin="14,0,0,0"
+                                           VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="#A0B3C9"
+                                           IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <Label Target="{Binding ElementName=TokenInput}" Style="{StaticResource InputLabel}" Content="역할별 접속 토큰"
+                               FontSize="14" Padding="0,0,0,8" Foreground="#E2ECF7" />
+                        <Border Style="{StaticResource ConnectionField}">
+                            <Grid>
+                                <PasswordBox x:Name="TokenInput" AutomationProperties.AutomationId="TokenInput"
+                                             AutomationProperties.Name="역할별 접속 토큰" FontSize="15" Foreground="#F1F6FB"
+                                             BorderThickness="0" Background="Transparent" Padding="42,6,12,6" />
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE72E;" Margin="14,0,0,0"
+                                           VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="#A0B3C9"
+                                           IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="토큰은 연결 중에만 사용됩니다." FontSize="13" Foreground="#A0B3C9"
+                                   Margin="0,8,0,24" TextWrapping="Wrap" />
+                        <Button x:Name="LoginButton" Content="작업공간 열기" AutomationProperties.AutomationId="LoginButton"
+                                Style="{StaticResource PrimaryButton}" IsDefault="True" MinHeight="46" FontSize="15" FontWeight="Bold" />
+                        <TextBlock x:Name="LoginStatus" AutomationProperties.AutomationId="LoginStatus"
+                                   AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource WarningBrush}"
+                                   TextWrapping="Wrap" Margin="0,10,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+                <TextBlock Grid.Row="1" Text="합성 검토 환경 · 실제 보험 판정과 운영 배포에 사용할 수 없습니다."
+                           Foreground="#A0B3C9" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="22,0,22,22" />
+            </Grid>
         </Grid>
 
         <Grid x:Name="WorkspacePane" AutomationProperties.AutomationId="WorkspacePane" Visibility="Collapsed">
@@ -72,7 +165,7 @@
             </Grid.RowDefinitions>
 
             <Border Background="{StaticResource ChromeBrush}" BorderBrush="{StaticResource RuleBrush}"
-                    BorderThickness="0,0,0,1" Padding="8,1">
+                    BorderThickness="0,0,0,1" Padding="8,3">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -80,6 +173,18 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel x:Name="Wordmark" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,17,0">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="36" Height="36">
+                                    <Path Fill="{StaticResource AccentBrush}" Data="M3,9 A6,6 0 0 1 9,3 H23 L33,13 V27 A6,6 0 0 1 27,33 H3 Z" />
+                                    <Path Fill="#348F89" Data="M22,3 V14 H33 Z" />
+                                    <Path Stroke="#0B1C2F" StrokeThickness="3.3" StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M10,19 L15,24 26,13" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="CaseProof" Margin="6,0,0,1" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Margin="17,1,0,1" Width="1" Background="{StaticResource RuleBrush}"/>
+                        </StackPanel>
                         <Button x:Name="ToggleQueueButton" Content="요청 목록" Tag="&#xE700;" AutomationProperties.AutomationId="ToggleQueueButton"
                                 ToolTip="작업 요청 목록 표시 전환 · Ctrl+F" Style="{StaticResource ChromeCommand}" />
                         <Button x:Name="ToggleProofButton" Content="검증 근거" Tag="&#xE8A1;" AutomationProperties.AutomationId="ToggleProofButton"
@@ -87,7 +192,7 @@
                         <Button x:Name="RefreshButton" Content="새로고침" Tag="&#xE72C;" AutomationProperties.AutomationId="RefreshButton"
                                 ToolTip="목록과 선택을 새로고침 · F5" Style="{StaticResource ChromeCommand}" />
                     </StackPanel>
-                    <Grid Grid.Column="1" MaxWidth="226" Margin="12,0" VerticalAlignment="Center">
+                    <Grid Grid.Column="1" MaxWidth="314" Margin="12,0" VerticalAlignment="Center">
                         <TextBox x:Name="SearchInput" AutomationProperties.AutomationId="SearchInput"
                                  AutomationProperties.Name="제목·요청 ID 검색" Padding="31,3,43,3"
                                  Background="{StaticResource SurfaceBrush}" />
@@ -113,7 +218,7 @@
                     </Grid>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="NewChangeButton" Content="새 변경 요청" AutomationProperties.AutomationId="NewChangeButton"
-                                Tag="&#xE710;" ToolTip="새 변경 요청 · Ctrl+N" Style="{StaticResource ChromeCommand}" Margin="0,0,5,0" />
+                                Tag="&#xE710;" ToolTip="새 변경 요청 · Ctrl+N" Style="{StaticResource PrimaryButton}" Margin="0,0,14,0" />
                         <TextBlock x:Name="ActorText" AutomationProperties.AutomationId="ActorText"
                                    Style="{StaticResource MetaText}" Foreground="{StaticResource ChromeMutedBrush}"
                                    MaxWidth="116" Margin="2,0,4,0" TextTrimming="CharacterEllipsis"
@@ -126,7 +231,7 @@
 
             <Grid x:Name="PaneGrid" Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="QueueColumn" Width="216" MaxWidth="390" />
+                    <ColumnDefinition x:Name="QueueColumn" Width="236" MaxWidth="390" />
                     <ColumnDefinition x:Name="QueueSplitterColumn" Width="5" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition x:Name="ProofSplitterColumn" Width="5" />
@@ -140,14 +245,14 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,0,1" Padding="11,10">
+                        <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,0,1" Padding="16,18,16,14">
                             <StackPanel>
-                                <DockPanel LastChildFill="True" Margin="0,0,0,7">
+                                <DockPanel LastChildFill="True" Margin="0,0,0,12">
                                     <TextBlock x:Name="QueueSummary" DockPanel.Dock="Right" Text="0건" VerticalAlignment="Center"
                                                AutomationProperties.AutomationId="QueueSummary" AutomationProperties.LiveSetting="Polite"
                                                Style="{StaticResource MetaText}" Margin="6,0,0,0" TextTrimming="CharacterEllipsis"
                                                MaxWidth="132" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
-                                    <TextBlock Text="작업함" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
+                                    <TextBlock Text="작업함" FontSize="16" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
                                 </DockPanel>
                                 <ComboBox x:Name="FilterInput" AutomationProperties.AutomationId="FilterInput"
                                           AutomationProperties.Name="검토 상태" Style="{StaticResource QueueFilter}"
@@ -167,12 +272,19 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
                                  VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling"
                                  VirtualizingPanel.IsVirtualizing="True">
+                            <ListBox.Template>
+                                <ControlTemplate TargetType="ListBox">
+                                    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ListBox.Template>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel ToolTip="{Binding Title}">
-                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="40" LineHeight="19"
                                                    Foreground="{StaticResource InkBrush}" />
-                                        <DockPanel LastChildFill="True" Margin="0,2,0,0">
+                                        <DockPanel LastChildFill="True" Margin="0,8,0,0">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Revision, StringFormat='개정 {0}'}"
                                                        Style="{StaticResource MetaText}" FontSize="11" Margin="8,0,0,0" />
                                             <Ellipse x:Name="QueueStateDot" DockPanel.Dock="Left" Width="6" Height="6"
@@ -211,7 +323,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Margin="16,6,16,4">
+                    <Grid Margin="16,6,16,2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -223,6 +335,9 @@
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
                                         <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=StageText}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
                                             <Trigger Property="Tag" Value="neutral">
                                                 <Setter Property="Background" Value="{StaticResource HoverBrush}" />
                                             </Trigger>
@@ -235,7 +350,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock x:Name="StageText" Text="규칙 변경 검토" AutomationProperties.AutomationId="StageText"
+                                <TextBlock x:Name="StageText" Text="" AutomationProperties.AutomationId="StageText"
                                            FontWeight="SemiBold" FontSize="11">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -255,23 +370,95 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </Border>
-                            <TextBlock x:Name="ChangeTitle" Text="검토할 변경 요청을 선택하세요"
+                            <TextBlock x:Name="ChangeTitle" Text="변경 요청 현황"
                                        AutomationProperties.AutomationId="ChangeTitle" AutomationProperties.LiveSetting="Polite"
                                        AutomationProperties.HeadingLevel="Level1" FontSize="18" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" MaxHeight="48"
                                        TextWrapping="Wrap" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                         </DockPanel>
-                        <TextBlock x:Name="ChangeMeta" Grid.Row="1" Margin="0,2,0,0" AutomationProperties.AutomationId="ChangeMeta"
+                        <TextBlock x:Name="ChangeMeta" Grid.Row="1" Text="단계를 선택해 검토할 요청을 찾으세요." Margin="0,2,0,0" AutomationProperties.AutomationId="ChangeMeta"
                                    Style="{StaticResource MetaText}" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" />
                     </Grid>
 
                     <TabControl x:Name="ReviewTabs" Grid.Row="1" Margin="16,0" AutomationProperties.AutomationId="ReviewTabs"
                                 AutomationProperties.Name="검토 자료">
+                        <TabItem x:Name="OverviewTab" Header="작업 현황" AutomationProperties.AutomationId="OverviewTab">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="0,20,0,12">
+                                    <Border Background="{StaticResource QueueBrush}" CornerRadius="10" Padding="24,20">
+                                        <Grid>
+                                            <Viewbox x:Name="OverviewGraphic" HorizontalAlignment="Right" Height="114" Width="160" Opacity=".8"
+                                                     IsHitTestVisible="False" Stretch="Uniform">
+                                                <Canvas Width="160" Height="114">
+                                                    <Path Data="M11,49 L80,15 149,49 80,83 Z M11,65 L80,99 149,65 M11,80 L80,114 149,80"
+                                                          Stroke="#296676" StrokeThickness="1.3" StrokeLineJoin="Round"/>
+                                                    <Path Data="M11,39 L80,5 149,39 80,73 Z" Stroke="#69E2CB" Fill="#163B43" StrokeThickness="1.6"/>
+                                                    <Path Data="M56,38 L74,47 105,31" Stroke="#91F2DF" StrokeThickness="5" StrokeLineJoin="Round"/>
+                                                </Canvas>
+                                            </Viewbox>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="전체 변경 요청" Style="{StaticResource MetaText}" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,1,0,6">
+                                                    <TextBlock x:Name="QueueTotal" Text="—" AutomationProperties.AutomationId="QueueTotal"
+                                                               FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                                    <TextBlock Text="건" FontSize="16" Margin="7,0,0,9" VerticalAlignment="Bottom" />
+                                                </StackPanel>
+                                                <TextBlock x:Name="WaitingCount" AutomationProperties.AutomationId="WaitingCount"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <DockPanel Margin="0,26,0,12">
+                                        <Button DockPanel.Dock="Right" x:Name="ShowAllRequests" Click="ShowStage" Tag=""
+                                                AutomationProperties.AutomationId="ShowAllRequests" Content="전체 보기" />
+                                        <TextBlock Text="단계별 작업함" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <ItemsControl x:Name="StageRows">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Padding="0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="130"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="54"/>
+                                                            <ColumnDefinition Width="28"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid Grid.Column="1" Height="6" Background="{StaticResource RuleBrush}">
+                                                            <Border Background="{Binding Color}">
+                                                                <Border.RenderTransform>
+                                                                    <ScaleTransform ScaleX="{Binding Fraction}" />
+                                                                </Border.RenderTransform>
+                                                            </Border>
+                                                        </Grid>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="16" FontWeight="SemiBold"
+                                                                   AutomationProperties.AutomationId="{Binding CountId}"
+                                                                   TextAlignment="Right" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Button Grid.ColumnSpan="4" Style="{StaticResource StageFilter}" Height="46"
+                                                                Tag="{Binding Code}" Click="ShowStage" HorizontalContentAlignment="Left"
+                                                                AutomationProperties.AutomationId="{Binding ButtonId}"
+                                                                AutomationProperties.Name="{Binding Label}">
+                                                            <StackPanel Orientation="Horizontal" Width="116">
+                                                                <Ellipse Width="8" Height="8" Fill="{Binding Color}" Margin="0,0,11,0"/>
+                                                                <TextBlock Text="{Binding Label}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
                         <TabItem x:Name="EvaluationTab" Header="검증 사례" AutomationProperties.AutomationId="EvaluationTab">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <DockPanel Margin="0,3,0,3" LastChildFill="True">
@@ -314,6 +501,33 @@
                                     <DataGrid x:Name="CaseInputGrid" MaxHeight="185" AutoGenerateColumns="False"
                                               AutomationProperties.AutomationId="CaseInputGrid" AutomationProperties.Name="평가 사례 입력" />
                                 </Border>
+                                <Border x:Name="RunBreakdown" Grid.Row="3" Visibility="Collapsed" BorderThickness="0,1,0,0"
+                                        BorderBrush="{StaticResource RuleBrush}" Padding="0,13,0,15">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock x:Name="AttentionTotal" DockPanel.Dock="Right" FontWeight="SemiBold"
+                                                       AutomationProperties.AutomationId="AttentionTotal" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Fill="{StaticResource SuccessBrush}" Width="7" Height="7" Margin="0,0,6,0"/>
+                                                <TextBlock Text="통과" Style="{StaticResource MetaText}" />
+                                                <Ellipse Fill="{StaticResource DangerBrush}" Width="7" Height="7" Margin="18,0,6,0"/>
+                                                <TextBlock Text="실패" Style="{StaticResource MetaText}" />
+                                                <Ellipse Fill="{StaticResource WarningBrush}" Width="7" Height="7" Margin="18,0,6,0"/>
+                                                <TextBlock Text="미확정" Style="{StaticResource MetaText}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Grid Height="7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="PassedWidth" />
+                                                <ColumnDefinition x:Name="FailedWidth" />
+                                                <ColumnDefinition x:Name="UnresolvedWidth" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{StaticResource SuccessBrush}"/>
+                                            <Border Grid.Column="1" Background="{StaticResource DangerBrush}"/>
+                                            <Border Grid.Column="2" Background="{StaticResource WarningBrush}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
                             </Grid>
                         </TabItem>
                         <TabItem x:Name="ComparisonTab" Header="실행 비교" AutomationProperties.AutomationId="ComparisonTab">
@@ -354,7 +568,7 @@
                         </TabItem>
                     </TabControl>
 
-                    <Border x:Name="DecisionBar" Grid.Row="2" Padding="16,7" MinHeight="49" Focusable="True"
+                    <Border x:Name="DecisionBar" Grid.Row="2" Padding="16,12" MinHeight="62" Focusable="True"
                             BorderBrush="{StaticResource RuleBrush}"
                             BorderThickness="0,1,0,0">
                         <Border.Style>
@@ -373,7 +587,7 @@
                                         Visibility="Collapsed" Margin="0,0,6,0" />
                                 <Button x:Name="ApproveButton" Content="승인 기록" AutomationProperties.AutomationId="ApproveButton"
                                         Style="{StaticResource PrimaryButton}" Visibility="Collapsed" />
-                                <Button x:Name="EvaluateButton" Content="전체 사례 평가" AutomationProperties.AutomationId="EvaluateButton"
+                                <Button x:Name="EvaluateButton" Content="전체 사례 평가" Style="{StaticResource PrimaryButton}" AutomationProperties.AutomationId="EvaluateButton"
                                         Visibility="Collapsed" Margin="0,0,6,0" />
                                 <Button x:Name="SubmitButton" Content="현업 검토 제출" AutomationProperties.AutomationId="SubmitButton"
                                         Style="{StaticResource PrimaryButton}" Visibility="Collapsed" />
@@ -415,16 +629,75 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource RuleBrush}" Padding="13,15,13,10">
+                    <ScrollViewer Grid.RowSpan="2" x:Name="ShowOverviewGuide" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto" Padding="21,24,21,12">
                         <StackPanel>
-                            <DockPanel LastChildFill="True">
-                                <TextBlock x:Name="ProofTitle" Text="검증 근거" Style="{StaticResource SectionTitle}"
+                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="검토 순서" />
+                            <TextBlock Style="{StaticResource MetaText}" Text="역할에 따라 수행할 수 있는 작업이 달라집니다."
+                                       TextWrapping="Wrap" Margin="0,8,0,24" />
+                            <DockPanel Margin="0,0,0,24">
+                                <TextBlock DockPanel.Dock="Left" Text="01" FontFamily="Consolas" Foreground="{StaticResource AccentBrush}"
+                                           FontSize="15" Margin="0,2,14,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="사례 평가" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="작성한 요청의 전체 사례를 평가하고 실패·미확정 사례를 점검합니다." TextWrapping="Wrap" Style="{StaticResource MetaText}" Margin="0,6,0,0" TextBlock.LineHeight="20"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,24">
+                                <TextBlock DockPanel.Dock="Left" Text="02" FontFamily="Consolas" Foreground="{StaticResource AccentBrush}"
+                                           FontSize="15" Margin="0,2,14,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="현업 검토" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="평가 결과를 조항과 대조하고 승인 또는 반려 사유를 남깁니다." TextWrapping="Wrap" Style="{StaticResource MetaText}" Margin="0,6,0,0" TextBlock.LineHeight="20"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,24">
+                                <TextBlock DockPanel.Dock="Left" Text="03" FontFamily="Consolas" Foreground="{StaticResource AccentBrush}"
+                                           FontSize="15" Margin="0,2,14,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="최종 승인" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="별도의 승인자가 평가와 검토 내용을 확인하고 최종 결정을 기록합니다." TextWrapping="Wrap" Style="{StaticResource MetaText}" Margin="0,6,0,0" TextBlock.LineHeight="20"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Padding="0,19,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="키보드로 이동" FontWeight="SemiBold" Margin="0,0,0,13"/>
+                                    <DockPanel Margin="0,0,0,10"><TextBlock DockPanel.Dock="Right" Text="Ctrl + F" FontFamily="Consolas"/><TextBlock Style="{StaticResource MetaText}" Text="요청 검색"/></DockPanel>
+                                    <DockPanel Margin="0,0,0,10"><TextBlock DockPanel.Dock="Right" Text="F5" FontFamily="Consolas"/><TextBlock Style="{StaticResource MetaText}" Text="새로고침"/></DockPanel>
+                                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="F6" FontFamily="Consolas"/><TextBlock Style="{StaticResource MetaText}" Text="영역 이동"/></DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Border x:Name="InspectorHeader" BorderThickness="0,0,0,1" BorderBrush="{StaticResource RuleBrush}" Padding="18,20,18,15">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,5">
+                                <TextBlock x:Name="SelectedOutcome" DockPanel.Dock="Right" AutomationProperties.AutomationId="SelectedOutcome"
+                                           FontSize="13" FontWeight="SemiBold" Padding="10,4" Margin="4,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource WarningSoftBrush}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="Tag" Value="PASS">
+                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                    <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="Tag" Value="FAIL">
+                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                    <Setter Property="Background" Value="{StaticResource DangerSoftBrush}" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock x:Name="ProofTitle" Text="검증 근거" Style="{StaticResource SectionTitle}" FontSize="16"
                                            AutomationProperties.AutomationId="ProofTitle" AutomationProperties.HeadingLevel="Level2"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
                             <TextBlock x:Name="ProofStatus" Text="요청 선택 대기" Style="{StaticResource MetaText}"
                                        AutomationProperties.AutomationId="ProofStatus" AutomationProperties.LiveSetting="Polite"
-                                       TextWrapping="Wrap" Margin="0,6,0,8" />
+                                       TextWrapping="Wrap" Margin="0,5,0,14" />
                             <WrapPanel>
                                 <Button x:Name="EvidenceButton" Content="요청 근거" AutomationProperties.AutomationId="EvidenceButton"
                                         Margin="0,0,6,0" IsEnabled="False" />
@@ -434,12 +707,12 @@
                         </StackPanel>
                     </Border>
                     <ScrollViewer x:Name="ProofTextScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled" Padding="11,8,11,14">
+                                  HorizontalScrollBarVisibility="Disabled" Padding="16,18,16,18">
                         <StackPanel>
-                            <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,7">
+                            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,12,12,14">
                                 <TextBox x:Name="ProofContent" AutomationProperties.AutomationId="ProofContent" AutomationProperties.Name="검증 근거 읽기"
                                          Text="요청을 선택하면 적용 조항, 사례 결과와 승인 당시 참조를 확인할 수 있습니다."
-                                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="12.5"
+                                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="13" TextBlock.LineHeight="24" TextBlock.LineStackingStrategy="BlockLineHeight"
                                          Background="Transparent" BorderThickness="0" Padding="1" MinHeight="0"
                                          VerticalContentAlignment="Top" />
                             </Border>

@@ -19,6 +19,8 @@ $env:CASEPROOF_DEMO_MODE = '1'
 
 ## 검토 흐름
 
+[로그인](../docs/images/windows-sign-in.png) 후 [작업 현황](../docs/images/windows-queue.png)에서 검토 단계를 고르세요. 검색과 상태 필터가 해당 단계에 맞춰 바뀝니다. **전체 보기**는 필터를 초기화합니다. 요청을 연 뒤에도 작업 현황 탭에서 다른 단계를 고를 수 있습니다.
+
 1. 요청자가 새 변경을 등록하고 전체 사례를 평가합니다. 기존 평가 사례의 주장 일수를 입력하거나 합성 CSV를 먼저 점검할 수 있습니다.
 2. 현업 검토자가 요청을 열고 해당 개정, 평가 실행, 검증 사례를 확인합니다. `확인 필요` 필터와 `다음 확인 필요`로 실패·미확정 사례를 이동할 수 있습니다. 사례의 조항·버전·기준일을 넓은 창에서는 오른쪽 근거 영역에서, 좁은 창에서는 선택 행 아래에서 확인합니다. `현업 검토 기록` 또는 `반려` 확인창에는 현재 개정과 참고 사례의 근거가 표시됩니다.
 3. 별도 승인자가 데모 승인을 기록합니다. 현재 검토 권한·평가·출처 상태는 서버에서 확인합니다. 승인된 요청의 근거 영역에는 그때 사용한 개정과 평가 실행, 출처 버전, 승인 봉인, 사유가 표시됩니다.
@@ -50,4 +52,4 @@ dotnet publish desktop/CaseProof.Desktop/CaseProof.Desktop.csproj -c Release -r 
 
 현장 실행 검증은 [Windows QA 스크립트](qa/verify_workbench.ps1)를 사용합니다. 이 테스트는 임시 합성 SQLite 서버와 개인용 클라이언트 상태 폴더를 만들고, 실제 열린 Windows 창을 조작합니다.
 
-Windows 125% 배율에서 1,440×900 및 좁은 창의 실제 실행을 확인했습니다. 사례별 근거, 별도 현업 검토와 최종 승인, 응답 유실 후 같은 키로 복구, 탭 전환 후 비교 참조 보존을 합성 데이터에서 검증했습니다. 좁은 창에서 이전 사례의 근거를 CSV 오류가 교체하고 저장된 평가는 유지되는지도 별도로 확인했습니다. 실제 OS 150%는 미검증입니다. [현재 Windows 실행 화면](../docs/images/windows-workbench-density.png) · [현재 검증 결과](../docs/evidence/windows-workbench-density-checks.json) · [이전 검증 기록](../docs/evidence/windows-workbench-checks.json)
+새 화면은 96 DPI에서 [넓은 창](../docs/images/windows-case-review.png)과 [좁은 창](../docs/images/windows-inline-review.png)을 검사했습니다. 사례 필터, 현업 검토와 최종 승인, 응답 유실 후 재시작 복구와 실행 비교를 합성 데이터로 확인했습니다. [검증 범위](../docs/evidence/workbench-design-20261213.json) · [이전 화면의 125% 배율 기록](../docs/evidence/windows-workbench-density-checks.json). 새 화면의 125%와 150% 배율은 아직 검증하지 않았습니다.

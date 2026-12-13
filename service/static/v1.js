@@ -180,6 +180,7 @@
   const queueStatuses = new Map([
     ['DRAFT', '작성·평가'], ['PENDING_DOMAIN_REVIEW', '현업 검토 대기'],
     ['PENDING_RELEASE', '최종 검토 대기'], ['REJECTED', '반려'], ['APPROVED_FOR_DEMO', '데모 승인'],
+    ['INTEGRITY_INVALID', '기록 무결성 오류'],
   ]);
   const evidenceLabels = new Map([
     ['VALID', '기록 검증됨'], ['INVALID', '기록 검증 실패'], ['LEGACY_UNVERIFIED', '이전 형식 · 검증 안 됨'],
@@ -536,6 +537,24 @@
     return content;
   }
 
+  function verdictBreakdown(rows) {
+    const breakdown = node('div'), bar = node('div', undefined, 'verdict-bar');
+    breakdown.id = 'run-breakdown';
+    bar.setAttribute('aria-hidden', 'true');
+    breakdown.append(bar);
+    const labels = new Map([['PASS', '통과'], ['FAIL', '실패'], ['INCONCLUSIVE', '미확정']]);
+    for (const [verdict, label] of labels) {
+      const count = rows.filter(row => row.verdict === verdict).length;
+      if (!count) continue;
+      const segment = node('span'), legend = node('span', label + ' ' + count + '건');
+      segment.dataset.verdict = legend.dataset.verdict = verdict;
+      segment.setAttribute('style', 'flex-grow:' + count);
+      bar.append(segment);
+      breakdown.append(legend);
+    }
+    return breakdown;
+  }
+
   function renderLatest(target, data, run) {
     const s = selection, rows = run.case_results || [];
     const needsReview = row => row.verdict !== 'PASS' || row.complete !== true || row.critical_failure === true || !!row.error_code;
@@ -547,6 +566,7 @@
     const count = node('p', [run.recorded_revision && 'Revision ' + run.recorded_revision,
       '전체 ' + rows.length + '건', '확인 필요 ' + flagged.length + '건'].filter(Boolean).join(' · '), 'run-count');
     target.append(heading, count);
+    if (rows.length) target.append(verdictBreakdown(rows));
     const cases = node('div', undefined, 'case-list');
     const proof = node('section', undefined, 'case-proof');
     proof.id = 'case-proof'; proof.hidden = true; proof.tabIndex = -1;
@@ -788,19 +808,53 @@
     }, section, false);
     section.append(history); target.append(section);
   }
+  function appendPackSummary(overview) {
+    const packs = new Map();
+    for (const row of rows) {
+      if (!row.pack_version_id || row.status === 'INTEGRITY_INVALID') continue;
+      const counts = packs.get(row.pack_version_id) || new Map();
+      counts.set(row.status, (counts.get(row.status) || 0) + 1);
+      packs.set(row.pack_version_id, counts);
+    }
+    if (!packs.size) return;
+    const table = node('table'), header = node('thead'), headings = node('tr'), body = node('tbody');
+    table.id = 'pack-summary';
+    for (const label of ['규칙 팩', '작성·평가', '검토 대기', '반려', '데모 승인']) {
+      const cell = node('th', label);
+      cell.scope = 'col';
+      headings.append(cell);
+    }
+    for (const [pack, counts] of [...packs].sort(([a], [b]) => a.localeCompare(b))) {
+      const row = node('tr'), name = node('th', pack);
+      name.scope = 'row';
+      row.append(name);
+      const pending = (counts.get('PENDING_DOMAIN_REVIEW') || 0) + (counts.get('PENDING_RELEASE') || 0);
+      for (const count of [counts.get('DRAFT'), pending, counts.get('REJECTED'), counts.get('APPROVED_FOR_DEMO')]) {
+        row.append(node('td', count || 0, count ? 'has-requests' : ''));
+      }
+      body.append(row);
+    }
+    header.append(headings);
+    table.append(node('caption', '규칙 팩별 요청 수'), header, body);
+    overview.append(table);
+  }
   function showQueueOverview() {
     const target = $('detail');
+    const overview = node('section');
+    overview.id = 'queue-overview';
+    target.replaceChildren(overview);
     if (!rows.length) {
       const guidance = role('ANALYST')
         ? '새 변경 요청에서 합성 팩을 선택하세요. 사례를 평가하면 적용 조항과 기준일이 여기에 표시됩니다.'
         : '아직 검토할 변경 요청이 없습니다. 요청이 등록되면 새로고침하세요.';
-      target.replaceChildren(node('h3', '첫 검토 시작하기', 'detail-heading'), node('p', guidance));
+      overview.append(node('h3', '첫 검토 시작하기', 'detail-heading'), node('p', guidance));
       return;
     }
     const counts = new Map();
     for (const row of rows) counts.set(row.status, (counts.get(row.status) || 0) + 1);
-    target.replaceChildren(node('h3', '단계별 변경 요청', 'detail-heading'),
-      node('p', '단계를 선택하면 작업함에 해당 요청만 표시됩니다.'));
+    const heading = node('h3', '단계별 변경 요청', 'detail-heading');
+    heading.append(node('span', '전체 ' + rows.length + '건'));
+    overview.append(heading, node('p', '단계를 선택하면 작업함에 해당 요청만 표시됩니다.'));
     for (const [status, label] of queueStatuses) {
       const count = counts.get(status);
       if (!count) continue;
@@ -809,10 +863,16 @@
         $('status-filter').value = status;
         renderQueue();
         $('queue-title').focus();
-      }, target, false);
+      }, overview, false);
       entry.className = 'stage-entry';
-      entry.append(node('span', label), node('strong', count + '건'));
+      entry.dataset.status = status;
+      const bar = node('progress');
+      bar.max = rows.length;
+      bar.value = count;
+      bar.setAttribute('aria-hidden', 'true');
+      entry.append(node('span', label), bar, node('strong', count + '건'));
     }
+    appendPackSummary(overview);
   }
   function renderQueue() {
     if (!queueReady) return;

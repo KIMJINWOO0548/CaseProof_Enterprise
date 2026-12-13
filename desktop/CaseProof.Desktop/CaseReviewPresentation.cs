@@ -150,6 +150,8 @@ public partial class MainWindow
         }
 
         ProofTitle.Text = "평가 사례 근거";
+        SelectedOutcome.Text = row.Outcome;
+        SelectedOutcome.Tag = row.OutcomeCode;
         ProofStatus.Text = $"{row.Id}  ·  {row.Outcome}";
         ProofContent.Text = output.ToString();
         EvaluationGrid.Tag = ProofContent.Text;

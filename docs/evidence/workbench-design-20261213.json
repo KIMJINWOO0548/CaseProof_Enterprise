@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-13",
+  "base_commit": "b48ea33759014ec26b84db266fa381d1e8ddaf99",
+  "run": "reports/runs/20261212T164327Z-6c426975/",
+  "scope": "Local Windows desktop and standalone /api/v1 workspace on loopback with synthetic requests. Run-local browser probes and binaries are not part of the source package.",
+  "versions": {
+    "dotnet_sdk": "10.0.404",
+    "windows_desktop_runtime": "10.0.15",
+    "chrome": "158.0.8127.108",
+    "node": "26.13.1"
+  },
+  "checks": [
+    {
+      "command": "dotnet build desktop/CaseProof.Desktop/CaseProof.Desktop.csproj -c Release -o <run>/wpf-ink2/app",
+      "exit": 0,
+      "warnings": 0,
+      "errors": 0
+    },
+    {
+      "command": "pwsh -NoProfile -File desktop/qa/verify_workbench.ps1 -DesktopExe <run>/wpf-ink2/app/CaseProof.Desktop.exe -PythonExe .venv/Scripts/python.exe -OutputDirectory <run>/wpf-ink2/qa -VerifyRedesign -CompareStoredRuns",
+      "exit": 0,
+      "passed": 17,
+      "dpi": 96,
+      "coverage": [
+        "Stage counts and filters",
+        "Mixed outcomes across a stored run",
+        "Wide and inline evidence",
+        "Three roles",
+        "Lost response and restart recovery",
+        "Stored run comparison"
+      ]
+    },
+    {
+      "command": "dotnet publish desktop/CaseProof.Desktop/CaseProof.Desktop.csproj -c Release -r win-x64 --self-contained true -o <run>/CaseProof-Windows-x64",
+      "exit": 0
+    },
+    {
+      "command": "python -m zipfile -t <run>/CaseProof-Windows-x64.zip",
+      "exit": 0,
+      "bytes": 63284120,
+      "sha256": "fa19bc2cc993e8da5d8acfa83497b4d6294bb6e1ec56f8ab9f5deb29f2f1b326",
+      "scope": "Local client build only. Requires a running workspace server."
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/browser tests/test_ui_assets.py tests/v1/test_workspace_assets.py tests/v1/test_workspace.py tests/test_source_workspace.py --tb=short",
+      "exit": 0,
+      "passed": 13,
+      "skipped": 6,
+      "warnings": 1,
+      "skip_reason": "Optional Python browser checks were not enabled in this environment.",
+      "workaround": "WinError 10014 initialization-only socketpair workaround, 0 retries"
+    },
+    {
+      "command": "node scripts/check_case_review.cjs",
+      "exit": 0,
+      "passed": 24
+    },
+    {
+      "command": "node scripts/check_submit_flow.cjs",
+      "exit": 0,
+      "passed": 15
+    },
+    {
+      "command": "node scripts/check_run_comparison.cjs",
+      "exit": 0,
+      "passed": 13
+    },
+    {
+      "command": "node scripts/check_evidence_labels.cjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/v1_ui_probe.js",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/v1_pagination_probe.js",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/check_uncertain_recovery.cjs",
+      "exit": 0
+    },
+    {
+      "command": "node <run>/design-probe.cjs --full",
+      "exit": 0,
+      "scope": "Preceded final CSS refinements. Includes dropped response and role checks."
+    },
+    {
+      "command": "node <run>/showroom.cjs --seed",
+      "exit": 0,
+      "viewport_widths_css_px": [
+        320,
+        375,
+        390,
+        768,
+        1024,
+        1280,
+        1440
+      ],
+      "max_document_overflow_px": 0,
+      "coverage": [
+        "Stage filtering and reset",
+        "Recovery",
+        "Clearing stale coverage on 403"
+      ]
+    },
+    {
+      "command": "node <run>/keyboard-trace.cjs",
+      "exit": 0,
+      "viewport_css_px": [
+        390,
+        844
+      ],
+      "tab_and_shift_tab": 82,
+      "tabs_from_create_to_first_field": 1,
+      "accepted_posts": 6,
+      "read_only_database_check": {
+        "revisions": 6,
+        "transitions": 6,
+        "idempotency_records": 6,
+        "evaluations": 2,
+        "decision_notes": 2,
+        "final_envelopes": 1
+      }
+    }
+  ],
+  "issues_observed": [
+    "The old workspace failed the new two-draft overview assertion.",
+    "An initial readiness request timed out. The probe retries canceled requests only within the startup deadline.",
+    "The first redesigned narrow window hid the actor label. Adjusted layout and reran native checks successfully."
+  ],
+  "limitations": [
+    "No full Python suite on this local design snapshot.",
+    "New Windows layout tested at 100% scaling only. 125% and 150% pending.",
+    "Synthetic checks do not establish external user acceptance, accessibility conformance or production readiness."
+  ],
+  "sha256": {
+    "desktop/CaseProof.Desktop/CaseReviewPresentation.cs": "ccf74e25af1d708e32e44333a0e4bfdbc58c4060247ba5d731b893c92350be9b",
+    "desktop/CaseProof.Desktop/MainWindow.xaml": "324ce0b259bccb918bc9392f35cfc56452dbbf467b8f7bc2e95f2e44194942ce",
+    "desktop/CaseProof.Desktop/MainWindow.xaml.cs": "ca3542014607c15c4482bf983450ca1c7a095797e3c8f619165b700498f1e892",
+    "desktop/CaseProof.Desktop/ReviewOverview.cs": "75081e78be27f97ffcac3012cbdea6fb5df981066d45bdd5584466a8d1c6235a",
+    "desktop/CaseProof.Desktop/Theme.xaml": "e7077cd1b1d6adc9bc76cd80f969b657616d2152bca3965fefdd4b3d6cfb6718",
+    "desktop/qa/verify_workbench.ps1": "72a8f8659da41cc4651ac718c6e5ad44b9b4e419485d6ccbfb171453a5985994",
+    "scripts/check_case_review.cjs": "a81425c76776b8642d91719732b3c309d5c8b45e4d30be9efe2a1bbeb0430e13",
+    "service/static/caseproof.svg": "86eb78dcaa220cf161eafc39117a5f99fa8436616ac5b1b9be105e2c93cb3aa2",
+    "service/static/v1.css": "9206fb736da7b36211881c863d4aab14fc8e8d435c26a1104c735178075dd9f7",
+    "service/static/v1.html": "e8c2f3cc3a46d5cee9a080d57f26e1e2d78205108e4ad5d20f9155522416197c",
+    "service/static/v1.js": "b2bbab2f9ffb2179f5439a515063b20eb41fdc7a3dc3c53f3061932d83c7a1c3",
+    "docs/images/windows-sign-in.png": "ebe801b057524d3fc7730632b1d5f417acd332273e4ef0b459fa41d0e39cf272",
+    "docs/images/windows-queue.png": "af9a4249925905a746cfc12d8776ed378e350029832f333c670419a88835ec93",
+    "docs/images/windows-case-review.png": "eeb9595996fe2e99666673386b3be66709f24ddea55be175356aa7a1d253bb19",
+    "docs/images/windows-inline-review.png": "12aa43c5c05bfedb27c195eb9879f2dc99eb6fd8a0d527e0f1ffcc342c8945c5",
+    "docs/images/web-sign-in.png": "363f4469915167a34c1f060edd9671eefd168835ab1f124101f8654f4ff845a8",
+    "docs/images/web-queue.png": "aa272b5c6c200301dbfd4c830d6986fcac8ef183b89285615167d7b38917222d",
+    "docs/images/web-review.jpg": "cef9e2ac6fb4a2b0be861ad5bcd364db883280b5d9b965cdcd628114ca194013",
+    "docs/images/web-review-mobile.jpg": "a2408f7f12c89155c6719b2effa572a3d4659e12f4af6825dc2cb29315e78a23"
+  }
+}
