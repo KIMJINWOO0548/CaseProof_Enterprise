@@ -1,5 +1,7 @@
 # 구현 상태 — 5.3.0.dev6
 
+2026-12-14 · [Stageshow 시연](demo/wide.mp4)은 합성 규칙 H-1에서 답변 일수를 수정하고 현업 검토를 요청하는 과정을 보여 준다. [세로 영상](demo/compact.mp4)과 [정지 화면](demo/wide.png)을 함께 제공한다. Windows와 웹의 로그인·평가·반려 후 수정 안내를 정리하고 실제 화면 8장을 다시 캡처했다. [검증 범위](VALIDATION.md)
+
 2026-12-13 · [Windows 작업 현황](images/windows-queue.png)과 [웹 작업 현황](images/web-queue.png)에서 검토 단계별 요청을 바로 찾을 수 있다. [Windows 사례 검토](images/windows-case-review.png)에서는 저장된 전체 판정 분포와 현재 선택한 사례를 구분한다. [웹 검토](images/web-review.jpg)는 적용 조항과 승인 기록을 함께 보여 준다. [검사 기록](evidence/workbench-design-20261213.json)
 
 2026-12-13 · 저장 직후 변경 제목에 초점을 두고, 기다리는 중 검색창으로 이동했다면 그 위치를 유지한다. 390px 합성 프로필에서 새 요청 생성 후 첫 입력까지 Tab 1회, 세 역할 키보드 승인 후 임시 DB와 증거 해시 일치를 확인했다. [검사 기록](evidence/v1-keyboard-20261213.json)

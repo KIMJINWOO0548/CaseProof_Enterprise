@@ -1,5 +1,11 @@
 # Changelog
 
+## Review demo and Korean interface copy — 2026-12-14
+
+- Follow a synthetic Harbor example from a failed day count to a request awaiting domain review. The README includes a 14-second Stageshow demo, portrait and landscape videos, stills and a local preview with playback controls.
+- Refresh eight Windows and web captures. Clarify where to find a local token, which value to evaluate, when to resubmit and how a correction preserves the rejected request.
+- Keep the existing API profiles, authorization checks and approval workflow unchanged.
+
 ## Windows and web review workspaces — 2026-12-13
 
 - Start with the authorized queue grouped by review stage. Select a stage to filter the queue and inspect the request counts by rule pack on the web.

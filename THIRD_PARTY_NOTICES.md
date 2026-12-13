@@ -18,6 +18,15 @@ Referenced public standards and research are citations, not a claim that their t
 
 ## Dependencies
 
+### Stageshow demonstration
+
+The [CaseProof scene](demo/stageshow/Review.tsx) adapts Benji Taylor’s
+[Stageshow](https://github.com/benjitaylor/skills) table editing example.
+The [MIT notice](demo/stageshow/LICENSE) accompanies the source. Rendering
+uses the kit’s React and Lucide dependencies, the CaseProof mark and the
+existing SUIT font. The web service and Windows client run independently
+of the Stageshow toolchain.
+
 ### Vendored user-interface assets
 
 `service/static/vendor/tabler-1.7.3/tabler.min.css` is the unmodified core CSS

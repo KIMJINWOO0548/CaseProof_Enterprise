@@ -272,7 +272,7 @@
     for (const [label, key] of [['후보', 'candidate_snapshot_id'], ['출처 묶음', 'source_bundle_id'], ['평가 모음', 'suite_version_id']]) {
       versionList.append(node('dt', label), node('dd', data[key] || '—'));
     }
-    versions.append(node('summary', '고정된 버전 참조'), versionList);
+    versions.append(node('summary', '요청에 사용한 버전'), versionList);
     container.append(list, versions);
   }
   function button(id, label, action, container, mutation = true) { const b = node('button', label, 'btn'); b.id = id; b.type = 'button'; if (mutation) b.dataset.mutation = ''; b.onclick = action; container.append(b); return b; }
@@ -286,7 +286,7 @@
     const example = node('details');
     example.append(node('summary', 'CSV 열과 입력 예시'),
       node('pre', 'case_id,claim_days,case_context\n등록된-사례-ID,3,{}'),
-      node('p', '위 사례 ID를 변경에 등록된 사례 ID로 바꾸고 전체 모음을 넣으세요. 사례 문맥과 예상 결과는 기존 평가 규칙을 따릅니다.'));
+      node('p', '예시의 ID를 실제 사례 ID로 바꾸세요. 이 요청에 등록된 모든 사례를 한 행씩 입력하세요. 사례별 조건과 예상 결과는 기존 평가 규칙을 따릅니다.'));
     form.append(heading, label, file, example);
     const inspect = button('preview-case-csv', 'CSV 점검', () => {}, form, false);
     inspect.type = 'submit';
@@ -325,7 +325,7 @@
           prepared = preview.evaluation; evaluate.dataset.unavailable = 'false';
           result.textContent = `${prepared.case_inputs.length}개 사례를 점검했습니다. 평가를 별도로 실행하세요.`;
         } else if (preview.ready) {
-          throw new Error('현재 평가 모음과 CSV 점검 결과가 일치하지 않습니다.');
+          throw new Error('CSV 점검 결과가 현재 평가 대상과 다릅니다. 사례 ID와 건수를 확인하세요.');
         } else {
           const list = node('ul');
           for (const error of preview.errors) list.append(node('li',
@@ -365,21 +365,21 @@
     const actions = node('div', undefined, 'btn-list'); target.append(actions);
     const controls = new Map();
     const own = workspace.actor.actor_id === data.requester_id;
-    if (role('ANALYST') && data.status === 'REJECTED') button('correct-change', '반려 변경 시정', () => openCreate(data), actions);
+    if (role('ANALYST') && data.status === 'REJECTED') button('correct-change', '수정 요청 만들기', () => openCreate(data), actions);
     if (role('ANALYST') && own && data.status === 'DRAFT') {
       const preset = presetFor(data);
       const inputs = [];
       if (preset) {
-        const form = node('form'); form.id = 'case-form'; form.append(node('h3', '전체 사례 평가', 'h3'), node('p', '새 평가 입력은 합성 팩의 기본값으로 시작합니다. 실제 답변 내용 변경은 새 후보가 필요합니다.'));
+        const form = node('form'); form.id = 'case-form'; form.append(node('h3', '사례별 답변 일수', 'h3'), node('p', '합성 규칙 팩의 기본값을 표시합니다. 평가할 답변에 적힌 일수를 입력하세요. 답변 자체를 바꾸려면 새 후보가 필요합니다.'));
         preset.case_inputs.forEach((item, index) => {
-          const row = node('div', undefined, 'case-row'), label = node('label', item.case_id + ' · 주장 일수'), input = node('input');
+          const row = node('div', undefined, 'case-row'), label = node('label', item.case_id + ' · 답변 일수'), input = node('input');
           label.htmlFor = 'case-' + index; input.id = label.htmlFor; input.type = 'number';
           input.min = '0'; input.max = '9999'; input.step = '1'; input.required = true;
           input.value = String(item.claim_days); input.dataset.caseInput = item.case_id; input.className = 'form-control';
           inputs.push(input); row.append(label, input); form.append(row);
         });
         form.oninput = updateSubmission;
-        const evaluate = button('evaluate', '전체 모음 평가', () => {}, form); evaluate.type = 'submit';
+        const evaluate = button('evaluate', '전체 사례 평가', () => {}, form); evaluate.type = 'submit';
         form.onsubmit = event => { event.preventDefault(); const case_inputs = preset.case_inputs.map((item, i) => ({ ...item, claim_days: Number($('case-' + i).value) })); mutate('/api/v1/changes/' + data.change_id + '/evaluation-runs', { suite_version_id: data.suite_version_id, case_inputs }, data.revision); };
         controls.set('evaluate', evaluate); target.append(form);
       } else target.append(node('p', '등록된 평가 입력을 찾지 못했습니다. 서버 팩 설정을 확인하세요.'));
@@ -387,15 +387,15 @@
       const ready = run?.completion === 'COMPLETE' && run.gate_summary === 'PASS';
       const submit = button('submit-change', '현업 검토 제출', () => mutate('/api/v1/changes/' + data.change_id + '/submit', {}, data.revision), actions);
       controls.set('submit', submit); submit.setAttribute('aria-describedby', 'submit-help');
-      const guidance = !run ? '전체 사례를 평가한 뒤 PASS 결과를 확인하면 제출할 수 있습니다.'
-        : run.completion !== 'COMPLETE' ? '최신 평가가 완료되지 않았습니다. 원인을 확인하고 전체 모음을 다시 평가하세요.'
-        : !ready ? '최신 평가가 BLOCK입니다. 사례를 수정하고 전체 모음을 다시 평가하세요.'
-        : '저장된 최신 PASS를 제출합니다. 서버가 출처·검토 단계·권한을 다시 확인합니다.';
+      const guidance = !run ? '전체 사례 평가를 통과하면 현업 검토에 제출할 수 있습니다.'
+        : run.completion !== 'COMPLETE' ? '최신 평가를 완료하지 못했습니다. 원인을 확인하고 전체 사례를 다시 평가하세요.'
+        : !ready ? '최신 평가를 통과하지 못했습니다. 판정 근거와 입력값을 확인하고 전체 사례를 다시 평가하세요.'
+        : '최근에 통과한 평가를 제출합니다. 서버가 출처 요건과 검토 단계, 권한을 다시 확인합니다.';
       const help = node('p', guidance, 'w-100 mb-0'); help.id = 'submit-help'; help.setAttribute('role', 'status'); actions.append(help);
       function updateSubmission() {
         const dirty = inputs.some((input, i) => input.value !== String(preset.case_inputs[i].claim_days)) || !!$('case-csv')?.files?.length;
         submit.dataset.unavailable = String(!ready || dirty);
-        help.textContent = dirty && run ? '평가하지 않은 입력이 있습니다. 제출하려면 전체 모음을 다시 평가하세요.'
+        help.textContent = dirty && run ? '입력이 바뀌었습니다. 제출하려면 전체 사례를 다시 평가하세요.'
           : submit.dataset.denied === 'true' ? '현재 조건으로 제출할 수 없습니다. 검토 기록을 확인하세요.' : guidance;
         lock();
       }
@@ -512,7 +512,7 @@
     const clause = clauses[0];
     if (c.complete && (!c.selected_rule_id || clauses.length !== 1 || !clause.case_ids.includes(c.case_id))) return mismatch();
     const content = node('div');
-    if (c.verdict === 'FAIL') content.append(node('p', '주장 일수가 적용 규칙의 일수와 다릅니다.', 'gate-warning'));
+    if (c.verdict === 'FAIL') content.append(node('p', '답변 일수가 적용 조항에서 정한 일수와 다릅니다.', 'gate-warning'));
     if (!c.complete) content.append(node('p', '판정을 확정할 수 없습니다.', 'gate-warning'));
     const recorded = c.recorded_as_of?.replace('T', ' ').replace(/(\.0{6})?Z$/, ' UTC');
     const entries = [['업무 기준일', c.basis_date], ['기록 기준 시각', recorded]];
@@ -845,7 +845,7 @@
     target.replaceChildren(overview);
     if (!rows.length) {
       const guidance = role('ANALYST')
-        ? '새 변경 요청에서 합성 팩을 선택하세요. 사례를 평가하면 적용 조항과 기준일이 여기에 표시됩니다.'
+        ? '새 변경 요청에서 합성 규칙 팩을 선택하세요. 평가를 마치면 사례별 적용 조항과 업무 기준일을 확인할 수 있습니다.'
         : '아직 검토할 변경 요청이 없습니다. 요청이 등록되면 새로고침하세요.';
       overview.append(node('h3', '첫 검토 시작하기', 'detail-heading'), node('p', guidance));
       return;
@@ -967,7 +967,12 @@
   function showDialog(id) { message(); if (id === 'decision-dialog') clearDecisionError(); opener = document.activeElement; $(id).showModal(); }
   function openCreate(source) {
     parent = source || null; $('preset').replaceChildren(); workspace.presets.forEach((p, i) => { const option = node('option', p.label); option.value = i; $('preset').append(option); });
-    const index = source ? workspace.presets.indexOf(presetFor(source)) : 0; $('preset').value = Math.max(index, 0); $('preset').disabled = !!source; $('title').value = source ? source.title + ' · 시정' : workspace.presets[0]?.create_body.title || ''; $('parent-description').textContent = source ? '원본 ' + source.change_id + ' · CORRECTS_REJECTED' : ''; showDialog('create-dialog'); lock();
+    const index = source ? workspace.presets.indexOf(presetFor(source)) : 0;
+    $('preset').value = Math.max(index, 0); $('preset').disabled = !!source;
+    $('title').value = source ? source.title + ' · 수정' : workspace.presets[0]?.create_body.title || '';
+    $('create-title').textContent = source ? '수정 요청 만들기' : '새 변경 요청';
+    $('parent-description').textContent = source ? '반려된 요청 ' + source.change_id + '에 연결할 새 초안입니다.' : '';
+    showDialog('create-dialog'); lock();
   }
   $('login-form').onsubmit = async event => {
     event.preventDefault(); const token = $('token').value; $('token').value = ''; const e = ++epoch; ++selection; message(); const submit = event.submitter; submit.disabled = true;

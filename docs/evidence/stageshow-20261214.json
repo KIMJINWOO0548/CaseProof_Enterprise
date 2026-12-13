@@ -1,0 +1,255 @@
+{
+  "date": "2026-12-14",
+  "base_commit": "d521ec66a21a8c3595bec859051c8efe10b34ad7",
+  "run": "reports/runs/20261213T150941Z-e6d40c3a/",
+  "scope": "The animation is a Stageshow illustration. Separate Chrome and WPF probes used disposable synthetic workspaces on Windows. No production approval, deployment or external review.",
+  "tools": {
+    "python": "3.12.10",
+    "node": "26.13.1",
+    "chrome": "158.0.8127.108",
+    "ffmpeg": "9.1",
+    "stageshow": "1.1.1",
+    "esbuild": "0.25.12"
+  },
+  "kit_sha256": {
+    "kit/stage.tsx": "43dbc37d2b27249eb35c0f0a6887cadbd121c8b6e1ec3d92f350f60a095c399a",
+    "scripts/film.mjs": "5d34fdf06bfb1a09eb6ee4ec6f4257a3dfeeebfd73fa8254543c906dc590aec3"
+  },
+  "checks": [
+    {
+      "command": "python VERIFY_PACKAGE.py",
+      "exit": 0,
+      "scope": "before changes",
+      "files": 503,
+      "manifest_sha256": "61129242aeec8fb900cdedd3873a5f6dc7a77fdcc1ddf88d7493e2b667c3043b"
+    },
+    {
+      "command": "dotnet build desktop/CaseProof.Desktop/CaseProof.Desktop.csproj -c Release -o <run>/wpf/app",
+      "exit": 0,
+      "warnings": 0,
+      "errors": 0
+    },
+    {
+      "command": "pwsh -NoProfile -File desktop/qa/verify_workbench.ps1 -DesktopExe <run>/wpf/app/CaseProof.Desktop.exe -PythonExe .venv/Scripts/python.exe -OutputDirectory <run>/wpf/qa -VerifyRedesign -CompareStoredRuns",
+      "exit": 0,
+      "passed": 17,
+      "dpi": 96
+    },
+    {
+      "command": "node <run>/web/showroom.cjs --seed",
+      "exit": 0,
+      "widths": [
+        320,
+        375,
+        390,
+        768,
+        1024,
+        1280,
+        1440
+      ],
+      "document_overflow": 0,
+      "coverage": "Role transitions, evidence inspection, submission guard, clearing stale results on 403."
+    },
+    {
+      "command": "node <run>/verify-case.cjs",
+      "exit": 0,
+      "profile": "/api/v1 on disposable SQLite",
+      "rule": "harbor-base",
+      "clause": "H-1",
+      "incident_date": "2025-02-02",
+      "input_days": [
+        10,
+        12
+      ],
+      "observed": [
+        "BLOCK, submission disabled",
+        "PASS",
+        "PENDING_DOMAIN_REVIEW"
+      ]
+    },
+    {
+      "command": "node scripts/check_case_review.cjs",
+      "exit": 0,
+      "passed": 24
+    },
+    {
+      "command": "node scripts/check_submit_flow.cjs",
+      "exit": 0,
+      "passed": 15
+    },
+    {
+      "command": "node scripts/check_run_comparison.cjs",
+      "exit": 0,
+      "passed": 13
+    },
+    {
+      "command": "node scripts/check_evidence_labels.cjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/v1_ui_probe.js",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/v1_pagination_probe.js",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/check_uncertain_recovery.cjs",
+      "exit": 0
+    },
+    {
+      "command": "python -m scripts.check_ui_syntax",
+      "exit": 0
+    },
+    {
+      "command": "python -m scripts.windows_checks scripts.smoke --output <run>/smoke.json",
+      "exit": 0,
+      "passed": 12,
+      "initialization_retries": 0
+    },
+    {
+      "command": "node <stageshow>/node_modules/typescript/bin/tsc -p <run>/tsconfig.json",
+      "exit": 0,
+      "scope": "Strict TypeScript check with aliases to the external Stageshow folder."
+    },
+    {
+      "command": "biome lint demo/stageshow --reporter=summary",
+      "exit": 0
+    },
+    {
+      "command": "node <stageshow>/scripts/film.mjs <review.html> --select .ss-stage --width <1280|390> --reduced --still --gate --pad 0 --out <png>",
+      "exit": [
+        0,
+        0
+      ],
+      "class": "poster",
+      "result": "no-issues-detected"
+    },
+    {
+      "command": "node <stageshow>/scripts/film.mjs <review.html> --select .ss-stage --width <1280|390> --gate --every 700 --count 21 --out <png> --report <json>",
+      "exit": [
+        2,
+        2
+      ],
+      "class": "real time",
+      "result": "rehearsal passed, motion inconclusive",
+      "sampling_gaps": [
+        44,
+        92
+      ],
+      "advisory": "Text replacement alignment and manual digit transition review."
+    },
+    {
+      "command": "node demo/stageshow/render.mjs <stageshow> <run>/export film",
+      "exit": 0,
+      "clock_fps": 24,
+      "frames_per_view": 336,
+      "marks_both_layouts": {
+        "mismatch": 0,
+        "edit": 74,
+        "evaluate": 154,
+        "passed": 176,
+        "submitted": 243
+      },
+      "tested_per_frame": "Bounds of targets, steps, status message and title"
+    },
+    {
+      "command": "ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,nb_read_frames,duration,r_frame_rate -of json <media>",
+      "exit": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "seconds_each": 14,
+      "streams": {
+        "wide.mp4": [
+          1440,
+          756,
+          336
+        ],
+        "compact.mp4": [
+          720,
+          1200,
+          336
+        ],
+        "wide.gif": [
+          960,
+          504,
+          168
+        ],
+        "compact.gif": [
+          540,
+          900,
+          168
+        ]
+      }
+    },
+    {
+      "command": "node <run>/verify-preview.cjs",
+      "exit": 0,
+      "player_widths": [
+        320,
+        390,
+        768,
+        1280
+      ],
+      "checked": "Video play, pause, seek at five timestamps, dimensions, local links and zero horizontal document overflow. Local README picture fixture selected GIF or reduced-motion PNG at 390 and 1280."
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q --tb=short",
+      "exit": 0,
+      "passed": 1138,
+      "subtests_passed": 22,
+      "skipped": 475,
+      "warnings": 3,
+      "skipped_by_group": {
+        "postgres17_unavailable": 467,
+        "browser_opt_in_or_dependency": 6,
+        "missing_numeric_dependency": 2
+      },
+      "windows_workaround": "WinError 10014 socketpair initialization only",
+      "initialization_retries": 0
+    }
+  ],
+  "issues": [
+    "New copy checks caught obsolete labels on both clients before editing.",
+    "The first example bundle failed to resolve import.meta.url. The renderer resolves it against location.href.",
+    "The first review had uneven gutters and shifting controls. Reworked the clause area and reserved text width.",
+    "The first type check caught an optional rule access. The scene now extracts the values after validating the synthetic rule."
+  ],
+  "limitations": [
+    "Real-time film sampling on this host was incomplete. The exported frames were captured independently using the Stageshow virtual clock.",
+    "The README image choices were exercised in a local browser fixture. GitHub rendering depends on its HTML filtering and the viewing client.",
+    "No screen reader or independent usability study. Desktop images were taken at 100% scaling."
+  ],
+  "sha256": {
+    "desktop/CaseProof.Desktop/MainWindow.xaml": "240e79e3cda375a2b3fd6996e082eeaf825387b6e64db50886a03327497f28a7",
+    "desktop/CaseProof.Desktop/MainWindow.xaml.cs": "d1389250dc108e4359cc3e97cc43cfe8995bc350b67f86a5896633f0a2833962",
+    "service/static/v1.html": "50647f41e200d775c085a766b5a4f00b5766f952425ceb890a5fbd95dd569efa",
+    "service/static/v1.js": "4ab899e9e8d9e6f057706cdf36024699bc432ee9014d3428f50f72b804660067",
+    "docs/images/windows-sign-in.png": "60263aea9898bfc1a651a4414974e84fbe93039dfee10e3687100951516bd12f",
+    "docs/images/windows-queue.png": "6cd3e370f05a37ca5d7614c31bbf215eea2594c2d8cea361b4e6b60366bfa07d",
+    "docs/images/windows-case-review.png": "f46588ae8563ec03eedc851756149d463947e29ccd2464fa8c27e052da04a377",
+    "docs/images/windows-inline-review.png": "a918822c53f83d2ab11d20c2d9a89dbaad5088618419781cd94d1b069a6d784d",
+    "docs/images/web-sign-in.png": "24a517f7f4e47ae1aecdf7119f363d4960c617531af08891989d490cfc1627ae",
+    "docs/images/web-queue.png": "4a7db8d102410782d1c77aa669d4e446780f3c3dda18b7d9858c775c94155819",
+    "docs/images/web-review.jpg": "7bafcfdaea91cd788a22b7153c76fbe8f5eb9a27d713b3ab4369d8fd9a10cb0e",
+    "docs/images/web-review-mobile.jpg": "d06bfc7a170bafa26c34c704211298273354ed59d90e4911ad568dd0c774402c",
+    "demo/stageshow/LICENSE": "f9420246652580af24aa2bc48531c17f0f377b064bc7ea218afeb983923ef643",
+    "demo/stageshow/Review.tsx": "f314e7d56f30d29d9a9b373d09b4e2b5f72640e76dfae84e2d6c764f75264738",
+    "demo/stageshow/render.mjs": "07732c0c928d477e67573887d9cb09d50045a2e86136fa2db67ca166ad2300ae",
+    "demo/stageshow/review.css": "a3cf70316a8e6c99fbca9180fc07d5f21e9f94f77fcc464974782b22e8e71535",
+    "docs/demo/index.html": "20d552ab5d122c57c39f74fd7bcd362751a9387c92d5c88d8039a13dce30894c",
+    "docs/demo/wide.mp4": "3e5704293b3fae8ab57659f8d5bbf55763f7950f7f305a752f5004ed24e83cf8",
+    "docs/demo/wide.png": "c834115c7bf12a35eab0b13db2cc6befcd55744cdfc9a93a30ac0d58db66b55d",
+    "docs/demo/wide.gif": "d718d20b29c8dbc632897bb985a6485e96ccc232e6af6675944cbcb587693309",
+    "docs/demo/compact.mp4": "b62e37d71134c0fc7200f3d8eed177a87b31663d7dec8e3f1282d58455cee3da",
+    "docs/demo/compact.png": "eed84c63b2f8b7192f8af605b63c21a6b5f540a31a62e09302344c00cf155e74",
+    "docs/demo/compact.gif": "d2fcd30aaa3c9cd8770b39a5db2ed92b94e568ec90464fd53f149489988e76e5",
+    "datasets/packs/fictional_harbor.json": "80ca11cc821a405f48d7d8741074356683e1463810ba51ff1e511d47300b5a97",
+    "service/static/caseproof.svg": "86eb78dcaa220cf161eafc39117a5f99fa8436616ac5b1b9be105e2c93cb3aa2",
+    "service/static/vendor/suit/SUIT-Variable.woff2": "aa894a204d5a6fbae259dac6868d350cbd373a390caee0313f92946af741df23"
+  }
+}

@@ -251,9 +251,9 @@ public partial class MainWindow : Window
         "REQUESTER_ONLY" => "원래 요청자만 초안을 평가하거나 현업 검토로 보낼 수 있습니다.",
         "STALE_REVISION" => "선택한 요청의 개정이 바뀌었습니다. 최신 상태에서 근거를 다시 확인하세요.",
         "RELEASE_GATE_BLOCKED" or "GATE_BLOCKED" => "전체 평가가 승인 기준을 충족하지 못했습니다.",
-        "EVALUATION_INCOMPLETE" => "전체 사례 평가를 완료하고 미확정 사례를 확인하세요.",
+        "EVALUATION_INCOMPLETE" => "미확정 사례와 누락된 입력을 확인한 뒤 전체 사례를 평가하세요.",
         "SOURCE_NOT_ELIGIBLE" => "현재 출처가 적격하지 않습니다. 선택한 조항과 출처 상태를 확인하세요.",
-        "INVALID_STATUS" => "현재 검토 단계에서 할 수 있는 조작을 확인하세요.",
+        "INVALID_STATUS" => "현재 검토 단계에서는 이 작업을 할 수 없습니다.",
         "APPROVED_RULE_SELECTED" => "평가 당시 적격한 조항입니다.",
         "MISSING_REQUIRED_DATE" => "필수 기준일이 없어 적용 조항을 확정하지 못했습니다.",
         "UNKNOWN_RIDER_CONTEXT" or "MISSING_RIDER_CONTEXT" => "특약 적용 사실을 확인해야 판정을 내릴 수 있습니다.",
@@ -331,7 +331,7 @@ public partial class MainWindow : Window
         else if (pending) DecisionStatus.Text = "저장 결과 확인 대기 · 원래 요청 복구를 이용하세요.";
         else if (client is not null && !client.CanWrite) DecisionStatus.Text = "읽기 전용 · 이 서버의 요청 복구 컨텍스트를 확인하지 못했습니다.";
         else if (reading) DecisionStatus.Text = "현재 개정과 승인 조건을 확인하고 있습니다…";
-        else if (!HasSelection) DecisionStatus.Text = "요청 목록에서 검토할 항목을 선택하세요.";
+        else if (!HasSelection) DecisionStatus.Text = "작업함에서 변경 요청을 선택하세요.";
         else if (IsReviewStage && !Allow(DecisionAction(true)))
             DecisionStatus.Text = Explain(review.Field("actions").Field(DecisionAction(true)).Text("reason"));
         else if (Phase == "DRAFT" && !Allow("submit"))
@@ -418,7 +418,7 @@ public partial class MainWindow : Window
         coverageNotice = "";
         showingCaseEvidence = false;
         ChangeTitle.Text = "변경 요청 현황";
-        ChangeMeta.Text = reading ? "" : "단계를 선택해 검토할 요청을 찾으세요.";
+        ChangeMeta.Text = reading ? "" : "단계를 선택하면 작업함에 해당 요청만 표시됩니다.";
         ChangeMeta.ToolTip = null;
         StageText.Text = "";
         StatusBadge.Tag = "neutral";
@@ -690,11 +690,13 @@ public partial class MainWindow : Window
         if (correction) presets = presets.Where(preset => preset.Field("create_body").Text("suite_version_id") == selected.Text("suite_version_id")).ToList();
         if (presets.Count == 0) { StatusText.Text = "현재 요청에 맞는 합성 팩이 없습니다."; return; }
         var pack = new ComboBox { ItemsSource = presets.Select(preset => preset.Text("label")).ToList(), SelectedIndex = 0, IsEnabled = !correction };
-        var title = new TextBox { MaxLength = 500, Text = correction ? selected.Text("title") + " · 시정" : "" };
+        var title = new TextBox { MaxLength = 500, Text = correction ? selected.Text("title") + " · 수정" : "" };
         AutomationProperties.SetAutomationId(pack, "NewChangePackInput");
         AutomationProperties.SetAutomationId(title, "NewChangeTitleInput");
-        if (!Prompt(correction ? "반려 요청 시정" : "새 변경 요청", "등록된 합성 팩에서 새 검토 초안을 시작합니다.", "초안 저장", "NewChangeConfirmButton",
-            [("합성 팩", pack), ("요청 제목", title)], () => title.Text.Trim().Length == 0 ? "요청 제목을 입력하세요." : null)) return;
+        if (!Prompt(correction ? "수정 요청 만들기" : "새 변경 요청",
+            correction ? "반려된 요청과 연결된 새 초안을 만듭니다. 원래 요청은 그대로 남습니다." : "합성 규칙 팩을 선택하고 요청 제목을 입력하세요.",
+            "초안 저장", "NewChangeConfirmButton",
+            [("합성 규칙 팩", pack), ("요청 제목", title)], () => title.Text.Trim().Length == 0 ? "요청 제목을 입력하세요." : null)) return;
         var payload = presets[pack.SelectedIndex].Field("create_body").EnumerateObject().ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
         payload["title"] = JsonSerializer.SerializeToElement(title.Text.Trim());
         if (correction)
@@ -713,10 +715,10 @@ public partial class MainWindow : Window
         if (cases.Count == 0) { StatusText.Text = "등록된 합성 사례를 찾지 못했습니다. CSV 점검 또는 서버 팩을 확인하세요."; return; }
         var entries = cases.Select(item => new TextBox { Text = item.Number("claim_days").ToString(CultureInfo.InvariantCulture), MaxLength = 4 }).ToList();
         for (var i = 0; i < entries.Count; i++) AutomationProperties.SetAutomationId(entries[i], $"EvaluationInput{i}");
-        var fields = cases.Select((item, index) => ($"{item.Text("case_id")} · 주장 일수", (Control)entries[index])).ToArray();
+        var fields = cases.Select((item, index) => ($"{item.Text("case_id")} · 답변 일수", (Control)entries[index])).ToArray();
         static bool Days(string text, out int number) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number <= 9999;
-        if (!Prompt("전체 모음 평가", "등록된 전체 합성 사례를 실행합니다. 각 사례의 주장 일수를 입력하세요.", "평가 실행", "EvaluationConfirmButton",
-            fields, () => entries.All(entry => Days(entry.Text, out _)) ? null : "주장 일수를 0–9999 사이 정수로 입력하세요.")) return;
+        if (!Prompt("전체 사례 평가", "각 사례의 답변에 적힌 일수를 입력하세요. 모든 사례를 합성 규칙과 대조합니다.", "평가 실행", "EvaluationConfirmButton",
+            fields, () => entries.All(entry => Days(entry.Text, out _)) ? null : "답변 일수는 0부터 9999까지의 정수로 입력하세요.")) return;
 
         var inputs = cases.Select((item, index) => new
         {

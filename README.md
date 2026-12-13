@@ -1,30 +1,41 @@
 # CaseProof Enterprise
 
-**보험 규칙 변경을 평가하고, 어떤 사례와 근거로 승인했는지 확인하는 Windows·웹 작업대입니다.**
+**보험 규칙을 바꿀 때 어느 답변이 약관과 어긋나는지 찾고, 누가 어떤 근거로 승인하거나 반려했는지 확인하세요.**
 
-합성 데이터로 변경 전후 판정을 비교하고, 실패한 사례의 조항·규칙 버전·업무 기준일을 확인할 수 있습니다. 요청자, 현업 검토자, 최종 승인자는 각자의 권한으로 같은 요청을 처리합니다.
+CaseProof는 요청자, 현업 검토자, 최종 승인자가 같은 변경 요청을 검토하는 Windows·웹 작업대입니다. 합성 데이터로 사례별 판정과 적용 조항을 대조하고, 수정 전후의 평가와 결정 사유를 보관합니다.
 
-[최신 main Windows 빌드](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/actions/workflows/ci.yml?query=branch%3Amain) · [Windows 실행 안내](desktop/README.ko.md) · [웹 시작 안내](START_HERE.md)
+[Windows에서 시작](desktop/README.ko.md) · [웹에서 시작](START_HERE.md) · [최신 Windows 빌드](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/actions/workflows/ci.yml?query=branch%3Amain)
 
-![Windows에서 통과 두 건, 실패 한 건, 미확정 한 건을 나란히 보고 선택한 사례의 적용 조항을 대조하는 화면](docs/images/windows-case-review.png)
+## 14초 시연 · 서류 제출 기한 검토
 
-*합성 사례를 사용한 실제 실행 화면입니다. [Windows 로그인](docs/images/windows-sign-in.png) · [웹 로그인](docs/images/web-sign-in.png) · [모바일 검토](docs/images/web-review-mobile.jpg)*
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/demo/compact.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo/wide.png">
+  <source media="(max-width: 600px)" srcset="docs/demo/compact.gif">
+  <img src="docs/demo/wide.gif" alt="합성 조항 H-1의 제출 기한 12일과 다른 답변 10일을 발견하고, 12일로 수정해 재평가한 뒤 현업 검토에 제출하는 과정">
+</picture>
+
+답변에는 **10일**, [합성 조항 H-1](datasets/packs/fictional_harbor.json)에는 **12일**이 적혀 있습니다. 요청자가 입력을 고쳐 평가를 통과하면 현업 검토에 제출할 수 있습니다. 최종 승인은 별도 담당자가 결정합니다.
+
+Stageshow로 검토 과정을 단순화한 무음 시연입니다. 아래 Windows와 웹 이미지는 실제 앱에서 캡처했습니다.
+
+[가로 MP4](docs/demo/wide.mp4) · [세로 MP4](docs/demo/compact.mp4) · [정지 화면](docs/demo/wide.png) · [모바일 미리보기](docs/demo/compact.png) · [시연 재생 및 제작 방법](demo/stageshow/REHEARSAL.md)
+
+저장소를 내려받았다면 [미리보기 페이지](docs/demo/index.html)를 브라우저에서 열어 원하는 장면을 다시 볼 수 있습니다.
 
 ## Windows 작업대
 
-한 창에서 요청을 열고 실패·미확정 사례를 살펴보며 저장된 평가를 비교합니다. 판정 옆에서 적용 조항, 규칙 버전, 업무 기준일을 확인할 수 있습니다. 웹과 같은 `/api/v1`을 사용하며, 검토자 역할을 분리하고 응답 유실 후 원래 결정 결과를 복구합니다.
+[로그인](docs/images/windows-sign-in.png) 후 [작업 현황](docs/images/windows-queue.png)에서 단계를 고르면 해당 요청만 작업함에 남습니다. 요청을 열고 **확인 필요**를 선택해 실패하거나 판정이 미확정인 사례를 찾으세요.
 
-**작업 현황**에서 단계를 고르면 해당 요청만 작업함에 남습니다. 검증 사례를 필터링해도 하단 막대는 저장된 전체 실행의 판정 분포를 유지합니다. [좁은 창](docs/images/windows-inline-review.png)에서는 선택한 행 아래에서 근거를 읽을 수 있습니다.
+![Windows에서 통과 두 건, 실패 한 건, 미확정 한 건을 나란히 보고 선택한 사례의 적용 조항을 대조하는 화면](docs/images/windows-case-review.png)
 
-![Windows 작업 현황에서 단계별 요청 건수를 확인하는 화면](docs/images/windows-queue.png)
+오른쪽에서 선택한 사례의 조항·버전·업무 기준일을 확인하세요. [좁은 창](docs/images/windows-inline-review.png)에서는 선택한 행 아래에 근거가 표시됩니다. 사례를 필터링해도 하단 막대에는 저장된 전체 평가의 판정 분포가 남습니다.
 
-[실행과 로컬 빌드](desktop/README.ko.md) · [화면 검증 기록](docs/evidence/workbench-design-20261213.json) · [이전 버전 15초 시연](docs/images/caseproof-windows-demo.gif) · [게시된 릴리스](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/releases/latest)
+[실행과 로컬 빌드](desktop/README.ko.md) · [화면 검증 기록](docs/VALIDATION.md) · [게시된 릴리스](https://github.com/KIMJINWOO0548/CaseProof_Enterprise/releases/latest)
 
 ## 웹 검토 작업대
 
-작업함에서 변경을 열고 **근거 보기**를 선택하면 해당 사례의 조항·규칙·정책 버전과 업무 기준일을 볼 수 있습니다. 실패 사례에서는 새 평가 입력으로 바로 이동합니다. 입력을 바꾸거나 CSV를 고르면 재평가 전까지 이전 PASS를 실수로 제출할 수 없도록 제출을 잠급니다.
-
-![웹 작업 현황의 단계별 요청 건수와 규칙 팩별 검토 현황](docs/images/web-queue.png)
+[로그인](docs/images/web-sign-in.png) 후 [작업 현황](docs/images/web-queue.png)에서 요청을 열고 **근거 보기**를 선택하세요. 실패한 사례에서 해당 입력으로 바로 이동할 수 있습니다. 답변 일수를 바꾸거나 CSV를 선택하면 다시 평가할 때까지 이전 결과를 제출할 수 없습니다.
 
 **현재 조건과 결정 사유 조회**에서 저장된 평가, 지금의 출처 요건과 검토자별 사유를 대조하세요. **최신 증거 조회**는 승인 당시의 무결성과 현재 출처 적격성을 구분합니다. [모바일 실패 사례](docs/images/web-review-mobile.jpg)에서는 상단 바로가기로 작업함·상세·검토 기록·증거를 오갈 수 있습니다.
 
@@ -41,11 +52,9 @@
 - LLM 연동, 운영 인증, 외부 증거 앵커, 360건 연구 및 외부 독립 검토는 별도 범위입니다. PostgreSQL 권한 실험은 운영 배포 수용을 검증하지 않습니다.
 - `PASS`는 사례의 숫자가 합성 규칙과 일치했다는 의미입니다. `APPROVED_FOR_DEMO`는 시연 승인만을 의미합니다.
 
-## 버전이 보존되는 작업대
+## 시연을 직접 따라 하기
 
-합성 시연 작업대는 요청을 보내기 전에 내용을 보관합니다. 처리 여부가 불분명하면 같은 브라우저 프로필과 주소에서 다시 로그인한 뒤 **원래 요청 복구**를 선택합니다. [요청 복구와 DB 복원](docs/REQUEST_RECONNECT.md)
-
-저장된 v2 평가는 이력에서 읽거나 기준·후보 실행을 선택해 비교할 수 있습니다. 비교 화면에는 두 실행의 결과와 입력·평가 조건 해시가 표시됩니다. [저장 실행 비교 범위](docs/RUN_COMPARISON.md)
+시연과 같은 작업대는 `/api/v1` 서버를 사용합니다. Windows에서는 아래 명령으로 시작하세요. [첫 실행과 프로필 안내](START_HERE.md)
 
 ```powershell
 py -3.12 -m venv .venv
@@ -55,6 +64,12 @@ $env:CASEPROOF_DEMO_MODE = '1'
 ```
 
 `http://127.0.0.1:8766/v1`을 엽니다. 실행 명령이 일회용 프로필을 만들고 폴더 경로를 표시합니다. Git에 포함되지 않는 로컬 `profile.json`에서 역할별 토큰을 복사합니다. 브라우저는 토큰을 영구 저장하지 않습니다. 같은 합성 데이터베이스를 쓰려면 `--profile <path>`를 지정해 다시 시작합니다. 앱 시작과 데이터베이스 마이그레이션·초기 자료 생성은 별도 단계입니다. [작업대](docs/G4_WORKSPACE.md) · [규칙 팩](docs/G3_POLICIES.md) · [PostgreSQL 검증](docs/G2_POSTGRES.md) · [로컬 복구](docs/operations/RECOVERY.md)
+
+1. `analyst` 토큰으로 접속해 **새 변경 요청**을 엽니다. `Harbor` 규칙 팩을 고르고 제목을 입력한 뒤 **초안 저장**을 선택합니다.
+2. `harbor-base`의 **답변 일수**에 `10`을 입력하고 **전체 사례 평가**를 실행합니다. **근거 보기**에서 적용 조항 H-1과 업무 기준일을 확인합니다.
+3. 답변 일수를 `12`로 고쳐 다시 평가합니다. 통과하면 **현업 검토 제출**을 선택합니다. **현업 검토 대기**가 시연의 마지막 단계입니다.
+
+저장된 평가는 이력에서 [두 실행을 비교](docs/RUN_COMPARISON.md)할 수 있습니다. 응답을 받지 못하면 같은 브라우저 프로필과 주소에서 다시 로그인한 뒤 [원래 요청 복구](docs/REQUEST_RECONNECT.md)를 선택하세요.
 
 dev6는 실행 설정의 버전을 기록합니다. 이전 프로필은 보관하고, `LEGACY_UNVERIFIED`로 표시되는 기존 v1 실행은 새 일회용 프로필에서 다시 평가합니다. [실행 설정 형식](docs/EXECUTION_CONFIG.md)
 

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>제출 기한 검토 시연 · CaseProof</title>
+  <link rel="icon" href="../../service/static/caseproof.svg">
+  <style>
+    @font-face {
+      font-family: SUIT;
+      src: url("../../service/static/vendor/suit/SUIT-Variable.woff2") format("woff2");
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f2f6fa; color: #15283d; font: 550 1rem/1.6 SUIT, sans-serif; word-break: keep-all; }
+    main { width: min(100% - 40px, 960px); margin: 3vh auto; container-type: inline-size; }
+    header { display: flex; align-items: center; gap: 10px; }
+    header strong { font-size: 1.25rem; }
+    header span { margin-left: auto; color: #496075; }
+    h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 24px 0 12px; letter-spacing: -.03em; }
+    p { margin: 16px 0; max-width: 72ch; }
+    video { display: block; width: 100%; border-radius: 10px; background: #101f33; }
+    /* Keep the native controls below the stage labels. */
+    @supports (width: 1cqw) {
+      video:not(:fullscreen) { object-position: center top; height: calc(52.5cqw + 56px); }
+      video.portrait:not(:fullscreen) { height: calc(166.667cqw + 56px); }
+    }
+    .portrait { display: none; }
+    a { color: #07655e; text-underline-offset: .22em; }
+    :focus-visible { outline: 3px solid #007a6c; outline-offset: 4px; }
+    footer { display: flex; flex-wrap: wrap; gap: 8px 24px; border-top: 1px solid #cbd7e2; padding-top: 12px; }
+    footer a { padding: 8px 0; }
+    @media (max-width: 640px) {
+      main { width: min(100% - 32px, 416px); margin: 16px auto; }
+      .landscape { display: none; }
+      .portrait { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../../service/static/caseproof.svg" width="26" height="26" alt="">
+      <strong>CaseProof</strong><span>Stageshow · 14초</span>
+    </header>
+    <h1>서류 제출 기한을 잘못 입력했다면?</h1>
+    <video class="landscape" controls playsinline preload="metadata" poster="wide.png"
+           aria-label="합성 사례 검토 시연, 가로 영상" aria-describedby="story" src="wide.mp4"></video>
+    <video class="portrait" controls playsinline preload="metadata" poster="compact.png"
+           aria-label="합성 사례 검토 시연, 세로 영상" aria-describedby="story" src="compact.mp4"></video>
+    <p id="story">합성 약관 H-1은 제출 기한을 <strong>12일</strong>로 정합니다. 요청자가 잘못 입력한 10일을 12일로 고쳐 전체 사례를 다시 평가합니다. 평가를 통과한 요청은 현업 검토를 기다립니다.</p>
+    <p>검토 과정을 단순화한 무음 시연입니다. 실제 앱에서 요청을 제출하거나 승인하지 않습니다.</p>
+    <footer>
+      <a href="wide.mp4" download>가로 MP4 저장</a>
+      <a href="compact.mp4" download>세로 MP4 저장</a>
+      <a href="../images/windows-case-review.png">Windows 실제 화면</a>
+      <a href="../images/web-review.jpg">웹 실제 화면</a>
+    </footer>
+  </main>
+</body>
+</html>

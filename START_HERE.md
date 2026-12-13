@@ -2,12 +2,16 @@
 
 현재 개발 버전은 **`5.3.0.dev6`**입니다. 합성 보험 규칙을 평가하고 요청자·현업 검토자·최종 승인자의 결정을 불변 기록과 연결하는 로컬 연구용 서비스입니다. 공개 저장소는 [KIMJINWOO0548/CaseProof_Enterprise](https://github.com/KIMJINWOO0548/CaseProof_Enterprise)이며, 이 폴더가 Git 저장소 루트입니다.
 
+[14초 시연](docs/demo/wide.mp4) · [모바일 영상](docs/demo/compact.mp4) · [정지 미리보기](docs/demo/wide.png) · [실제 Windows 화면](docs/images/windows-case-review.png) · [실제 웹 화면](docs/images/web-review.jpg)
+
+Stageshow 시연은 합성 사례에서 서류 제출 기한을 10일에서 12일로 고치고 현업 검토를 요청하는 과정입니다. 저장소를 내려받았다면 [로컬 미리보기](docs/demo/index.html)를 브라우저에서 열어 일시 정지하거나 다시 볼 수 있습니다.
+
 Windows 데스크톱 앱은 같은 `/api/v1` 서버에 연결합니다. [실행 파일 받기와 직접 빌드하기](desktop/README.ko.md)에서 시작할 수 있습니다.
 
 ## 실행 프로필
 
 - 기존 `/api` baseline은 기존 SQLite 데이터·API·digest 계약을 유지합니다.
-- 명시적으로 실행하는 `/api/v1` 작업공간은 원자적 revision·전체 사례 평가·모든 변경 요청의 멱등성·반려 시정 연결·분리된 검토자 승인·assessment/envelope 재구성을 제공합니다. 세 개의 등록된 허구 팩을 사용합니다.
+- `/api/v1` 작업공간에서 합성 규칙 팩 3개 중 하나를 선택하고 전체 사례를 평가합니다. 요청자가 제출하면 현업 검토자와 최종 승인자가 차례로 검토합니다. 반려 후에는 **수정 요청 만들기**로 이전 요청과 연결된 새 초안을 만들 수 있습니다.
 - PostgreSQL role/RLS·동시성, NumPy paired 통계, 로컬 복구 훈련은 별도 시험과 증거로 구분합니다. UI는 로컬 Tabler와 실제 AI 제품의 목록/상세 검사 패턴을 사용합니다. [참고 자료와 적용 범위](docs/AI_UI_REFERENCES.md)를 확인하세요.
 
 실제 동작과 실행 결과는 [현재 상태](docs/STATUS.md), [검증 기록](docs/VALIDATION.md)이 정본입니다. 구현 파일이나 계획 문서만으로 검증 완료를 판단하지 않습니다.
