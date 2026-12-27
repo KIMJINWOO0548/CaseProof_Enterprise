@@ -32,6 +32,8 @@ RUNTIME_FILES = {
     "service/domain/gates.py",
     "service/domain/evidence.py",
     "service/evaluation/runner.py",
+    "service/evaluation/coverage.py",
+    "service/evaluation/day_comparison.py",
     "service/evaluation/config.py",
     "service/evaluation/adapters.py",
     "service/evaluation/metrics.py",
@@ -41,6 +43,7 @@ RUNTIME_FILES = {
     "service/policies/resolver.py",
     "service/policies/registry.py",
     "service/api/v1.py",
+    "service/api/report_responses.py",
     "service/static/v1.html",
     "service/static/v1.js",
     "service/static/v1.css",
@@ -165,8 +168,8 @@ def check_installed() -> None:
                 credentials = seed_demo(session)
                 session.commit()
             require(bool(credentials), "A fresh synthetic database was not seeded.")
-            # Dispatch only local, unauthenticated endpoints using ASGI directly;
-            # avoid introducing an HTTP test client as a runtime dependency.
+            # Dispatch locally using ASGI, including the synthetic v1 profile.
+            # This keeps the HTTP test client out of the runtime dependencies.
             import asyncio
 
             async def request(path: str, application=app, headers=None) -> list[dict]:
@@ -237,6 +240,37 @@ def check_installed() -> None:
                     {'suite_version_id': preset['create_body']['suite_version_id'], 'case_inputs': preset['case_inputs']}))
                 require(evaluated.data['run']['schema'] == 'evaluation_run_v2' and
                         evaluated.data['run']['gate_summary'] == 'PASS', 'Installed v2 execution did not pass.')
+                run_id = evaluated.data["run"]["id"]
+                path = f"/api/v1/changes/{identity}/evaluation-runs/{run_id}/day-comparison"
+                messages = asyncio.run(
+                    request(path, workspace, [(b"authorization", token)])
+                )
+                require(
+                    any(
+                        m["type"] == "http.response.start" and m["status"] == 200
+                        for m in messages
+                    ),
+                    "Installed workspace did not serve the saved comparison.",
+                )
+                report = json.loads(b"".join(m.get("body", b"") for m in messages))[
+                    "data"
+                ]
+                case = preset["case_inputs"][0]
+                require(
+                    report["schema"] == "evaluation_day_comparison_v1"
+                    and report["run_id"] == run_id
+                    and report["cases"]
+                    == [
+                        {
+                            "case_id": case["case_id"],
+                            "status": "AVAILABLE",
+                            "actual_days": case["claim_days"],
+                            "expected_days": case["claim_days"],
+                            "delta_days": 0,
+                        }
+                    ],
+                    "Installed comparison does not match the selected synthetic case.",
+                )
                 messages = asyncio.run(request('/api/v1/changes/' + identity + '/evidence', workspace,
                                                [(b'authorization', token)]))
                 evidence = json.loads(b''.join(m.get('body', b'') for m in messages if m['type'] == 'http.response.body'))['data']

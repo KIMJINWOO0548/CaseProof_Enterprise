@@ -43,11 +43,37 @@ async function selfTest() {
   console.log('PASS: exact replay, actor isolation, immutable body, 503 recovery, uncertain-denial preservation, concurrency');
 }
 
+async function checkControlSizes(page) {
+  // 44 CSS points at 96 px/in. Chromium rounds box coordinates to 1/64 px.
+  const metrics = await page.evaluate(() => {
+    const root = document.querySelector('dialog[open]') || document.body;
+    const visible = [...root.querySelectorAll('*')].filter(el =>
+      !el.closest('svg, script, style, option, .visually-hidden') && el.getClientRects().length &&
+      el.getBoundingClientRect().width && getComputedStyle(el).visibility === 'visible');
+    const controls = visible.filter(el => el.matches('a[href], button, input, select, textarea, summary'));
+    const text = visible.filter(el => el.matches('input,select,textarea') ||
+      [...el.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim()));
+    const describe = el => el.id || el.classList[0] || el.tagName;
+    return {
+      count: controls.length,
+      short: controls.filter(el => {
+        const rect = el.getBoundingClientRect();
+        return Math.min(rect.width, rect.height) + 1 / 64 < 44 * 96 / 72;
+      }).map(describe),
+      small: text.filter(el => parseFloat(getComputedStyle(el).fontSize) < (innerWidth < 992 ? 15 : 13)).map(describe),
+    };
+  });
+  assert.ok(metrics.count > 0, 'no visible controls were measured');
+  assert.deepEqual(metrics.short, [], 'controls below 44pt');
+  assert.deepEqual(metrics.small, [], 'text below the minimum font size');
+}
+
 async function checkLayout(page) {
   const original = page.viewportSize();
   try {
     for (const width of [1280, 1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      await checkControlSizes(page);
       const layout = await page.evaluate(() => {
         const queue = document.querySelector('.queue-panel').getBoundingClientRect();
         const detail = document.querySelector('#detail-title').closest('section').getBoundingClientRect();
@@ -76,6 +102,8 @@ async function errorFocusProbe(page, { decisionSelector = '#decision-APPROVE' } 
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.locator(decisionSelector).click();
+      await page.locator('#reason:enabled').waitFor();
+      await checkControlSizes(page);
       for (const reason of ['        ', '       a']) {
         await page.locator('#reason').fill(reason);
         await page.locator('#decision-form button[type=submit]').click();
@@ -183,9 +211,11 @@ async function browserProbe(page, { baseURL, tokens, presetIndex = 2, passingDay
   await status('APPROVED_FOR_DEMO');
   await page.locator('#load-evidence').click();
   await page.waitForFunction(() => document.querySelector('#evidence').textContent.includes('VALID'));
+  await checkControlSizes(page);
   assert.equal(await page.evaluate(() => window.__xss), undefined);
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
   await page.setViewportSize({ width: 375, height: 812 });
+  await checkControlSizes(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   // Native dialog Escape restores focus to its opener.
   await login(tokens.analyst);
@@ -195,5 +225,92 @@ async function browserProbe(page, { baseURL, tokens, presetIndex = 2, passingDay
   return { original, corrected, browser: page.context().browser().version() };
 }
 
-module.exports = { browserProbe, checkLayout, errorFocusProbe, selfTest };
+// Use a disposable Harbor workspace. Nothing is sent to a review queue.
+async function csvRevisionProbe(page, { baseURL, tokens }) {
+  const fs = require('node:fs/promises');
+  const second = await page.context().newPage();
+  const submissions = [];
+  const record = request => {
+    if (request.method() !== 'POST') return;
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/submit')) submissions.push('submit');
+    if (path.endsWith('/evaluation-runs')) {
+      submissions.push(request.postDataJSON().case_inputs.map(c => c.claim_days));
+    }
+  };
+  const connect = async tab => {
+    await tab.goto(baseURL + '/v1');
+    await tab.locator('#token').fill(tokens.analyst);
+    await tab.locator('#login-form button').click();
+    await tab.locator('#queue[aria-busy="false"]').waitFor();
+    tab.on('request', record);
+  };
+  const click = selector => page.locator(selector).click();
+  const check = async buffer => {
+    await page.locator('#case-csv').setInputFiles({ name: 'harbor.csv', mimeType: 'text/csv', buffer });
+    await page.locator('#preview-case-csv').focus();
+    await page.keyboard.press('Enter');
+  };
+  try {
+    await connect(page);
+    await click('#new-change');
+    await page.locator('#title').fill('Harbor · 합성 CSV와 수동 평가 대조');
+    await click('#save-change');
+    await click('#evaluate');
+    await page.locator('.run-gate[data-gate="PASS"]').waitFor();
+    const id = await page.locator('#change-id').textContent();
+    await page.locator('#case-0').fill('17');
+    const pending = page.waitForEvent('download');
+    await click('#download-case-template');
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), 'caseproof-cases.csv');
+    const csv = await fs.readFile(await download.path());
+    assert.match(csv.toString(), /harbor-base,12,/);
+
+    await connect(second);
+    await second.locator('[data-change-id="' + id + '"]').click();
+    await second.locator('#case-0').fill('10');
+    await second.locator('#evaluate').click();
+    await second.locator('.run-gate[data-gate="BLOCK"]').waitFor();
+    // A forced palette can turn both the track and its fill into the canvas color.
+    await second.emulateMedia({ forcedColors: 'active' });
+    await second.locator('#inspect-case-0').click();
+    const tracks = second.locator('#case-proof .day-track');
+    await tracks.last().waitFor();
+    const visible = await tracks.evaluateAll(items => items.map(track => {
+      const bar = getComputedStyle(track.firstElementChild);
+      const canvas = getComputedStyle(track).backgroundColor;
+      return matchMedia('(forced-colors: active)').matches && (
+        bar.backgroundColor !== canvas || (parseFloat(bar.borderTopWidth) > 0 && bar.borderTopColor !== canvas)
+      );
+    }));
+    assert.deepEqual(visible, [true, true], 'both saved-day bars must survive forced colors');
+    await check(csv);
+    await page.locator('#refresh-current').waitFor();
+    await click('#clear-case-csv');
+    assert.ok(await page.locator('#submit-change').isDisabled());
+    assert.ok(await page.locator('#evaluate').isDisabled());
+    await click('#refresh-current');
+    await page.locator('.run-gate[data-gate="BLOCK"]').waitFor();
+    assert.equal(await page.locator('#case-0').inputValue(), '17');
+    await check(csv);
+    await page.locator('#csv-case-detail').waitFor();
+    assert.match(await page.locator('#csv-case-detail').textContent(), /harbor-base.*12일/);
+    assert.equal(await page.locator('#case-0').isEditable(), false);
+    assert.deepEqual(submissions, [[12], [10]]);
+    await checkControlSizes(page);
+    await click('#evaluate-case-csv');
+    await page.locator('.run-gate[data-gate="PASS"]').waitFor();
+    await second.locator('#load-run-history').click();
+    await second.locator('#refresh-current').waitFor();
+    assert.ok(await second.locator('#evaluate').isDisabled());
+    assert.deepEqual(submissions, [[12], [10], [12]]);
+    return { browser: page.context().browser().version(), evaluations: submissions.length };
+  } finally {
+    page.off('request', record);
+    await second.close();
+  }
+}
+
+module.exports = { browserProbe, checkControlSizes, checkLayout, csvRevisionProbe, errorFocusProbe, selfTest };
 if (require.main === module) selfTest().catch(error => { console.error(error); process.exitCode = 1; });

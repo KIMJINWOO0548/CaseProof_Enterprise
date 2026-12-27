@@ -14,6 +14,7 @@ class Element {
   append(...children) { children.forEach(child => { child.parent = this; this.children.push(child); }); }
   replaceChildren(...children) { this._text = ''; this.children = []; this.append(...children); }
   setAttribute(key, value) { this.attributes[key] = String(value); }
+  getAttribute(key) { return this.attributes[key] ?? null; }
   removeAttribute(key) { delete this.attributes[key]; }
   closest(tag) { return this.tagName === tag.toUpperCase() ? this : this.parent?.closest(tag); }
   focus() {}

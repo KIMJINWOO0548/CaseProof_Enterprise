@@ -17,6 +17,7 @@ from service.commands import BASE
 from service.db import make_engine, session_factory
 from service.domain.canonical import canonical_bytes, content_hash
 from service.domain.evidence import verify_evidence
+from service.evaluation.coverage import read_reports
 from service.idempotency_v1 import replay
 from service.repositories import PURPOSES, ZERO, decode, load_history
 
@@ -102,6 +103,7 @@ def inspect_database(path):
     sqlite_uri = Path(path).resolve().as_uri().replace('%', '%25')
     engine = make_engine('sqlite:///' + sqlite_uri + '?mode=ro&uri=true')
     envelopes = []
+    verified_reports = 0
     try:
         with session_factory(engine)() as db:
             for tenant in db.execute(select(m.Tenant).order_by(m.Tenant.id)).scalars():
@@ -132,8 +134,18 @@ def inspect_database(path):
                     _verify_request_ledger(db, history)
                 except Exception as error:
                     raise ValueError('Idempotency request ledger integrity check failed') from error
+                try:
+                    # Reports are optional, but every stored report must match its own run.
+                    for run in history['runs']:
+                        report = read_reports(db, history, run)
+                        if report['coverage']['availability'] == 'AVAILABLE':
+                            verified_reports += 1
+                except Exception as error:
+                    raise ValueError('Saved evaluation report integrity check failed') from error
                 if evidence['envelope_sha256']:
                     envelopes.append(dict(tenant_id=change.tenant_id, change_id=change.id, sha256=evidence['envelope_sha256']))
+            if verified_reports != counts[m.EvaluationCoverage.__table__.name]:
+                raise ValueError('Saved evaluation report count mismatch')
             # Snapshots not yet referenced by a change still feed future execution.
             # Check every stored payload, not only records reached from history.
             for model in PURPOSES:

@@ -81,6 +81,14 @@ Playwright session. Config contains `baseURL`, runtime-only `tokens` with
 approval path, drops a committed submit response, recovers it, checks inert XSS,
 memory-only credentials, mobile width and native dialog Escape/focus.
 
+The separate `csvRevisionProbe(page, { baseURL, tokens })` uses a fresh
+Playwright page and the in-memory analyst token for a disposable Harbor demo.
+It downloads the registered CSV, records a different answer in another tab,
+checks stale preview and reload, then evaluates the inspected file. It observes
+the three evaluation payloads and verifies that there was no submission.
+This is an opt-in browser flow. Running the JavaScript file directly exercises
+only its standalone client checks.
+
 `tests/browser/test_v1_workspace.py` runs the Node checks and an optional real
 Python Playwright flow. Provide a running disposable demo through
 `CASEPROOF_V1_BROWSER_URL`, an ignored credentials JSON file through

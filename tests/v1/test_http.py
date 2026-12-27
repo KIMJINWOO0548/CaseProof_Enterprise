@@ -89,7 +89,12 @@ def test_mutation_revision_headers(tmp_path, revision):
 def test_openapi_actual_routes_and_forbidden_extras(tmp_path):
     app, factory, body = client_app(tmp_path)
     schema = app.openapi()
-    assert len(schema['paths']) == 12
+    day_path = "/api/v1/changes/{change_id}/evaluation-runs/{run_id}/day-comparison"
+    assert len(schema["paths"].keys() - {day_path}) == 12
+    assert set(schema["paths"][day_path]) == {"get"}
+    days = schema["paths"][day_path]["get"]
+    assert days["security"] == [{"HTTPBearer": []}]
+    assert "evaluation_day_comparison_v1" in days["description"]
     assert 'get' in schema['paths']['/api/v1/changes/{change_id}/review']
     assert 'post' in schema['paths']['/api/v1/changes/{change_id}/evaluation-runs/preview-csv']
     assert 'get' in schema['paths']['/api/v1/changes/{change_id}/evaluation-runs/{run_id}/coverage']

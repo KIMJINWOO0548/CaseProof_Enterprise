@@ -1,5 +1,14 @@
 # Changelog
 
+## Saved case review and draft coordination · 2026-12-27
+
+- Show recorded days beside the original provision for eligible public synthetic cases. Add the authenticated v1 [day comparison](docs/DAY_COMPARISON.md) read and retain the existing coverage and approval contracts.
+- Compare two saved evaluations in the web and Windows workspaces. Keep the original rejection visible during corrections and refresh the basis for a decision before saving.
+- Export registered [synthetic CSV templates](docs/CSV_PREVIEW.md), inspect normalized answers before evaluation and pause submission when a newer evaluation is detected.
+- Recheck actor permissions after waiting for write locks. Confirm the pending operation under the recovery lock. Verify saved evaluation reports during offline recovery.
+- Share a verified audit chain across one authorized list page. Keep continuation requests independent and retain per-change evidence checks.
+- Refresh the [Stageshow preview](docs/demo/index.html), Korean guidance and actual workstation captures. Improve focus contrast, touch areas and narrow-screen evidence layout.
+
 ## Review demo and Korean interface copy — 2026-12-14
 
 - Follow a synthetic Harbor example from a failed day count to a request awaiting domain review. The README includes a 14-second Stageshow demo, portrait and landscape videos, stills and a local preview with playback controls.

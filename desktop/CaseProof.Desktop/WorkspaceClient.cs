@@ -140,10 +140,57 @@ internal sealed class WorkspaceClient : IDisposable
         return (await ReadResponseAsync(request, cancellation)).Body.Field("data");
     }
 
-    internal (bool Exists, bool ContextMatches) Pending()
+    internal (bool Exists, bool ContextMatches, RequestIntent? Expected, string Summary) Pending()
     {
         var intent = ReadIntent();
-        return (intent is not null, intent?.Context == context);
+        if (intent is null) return (false, false, null, "");
+        if (!CanWrite || intent.Context != context) return (true, false, null, "");
+        var summary = DescribePending(intent);
+        return (true, true, summary is null ? null : intent, summary ?? "현재 역할에서는 원래 요청을 복구할 수 없습니다.");
+    }
+
+    // Display only known action names, validated short IDs and revisions.
+    // No free-form title, decision reason, request body or key reaches the UI.
+    private string? DescribePending(RequestIntent intent)
+    {
+        try
+        {
+            if (intent.Path == Changes && intent.Revision is null && HasRole("ANALYST"))
+            {
+                using var body = JsonDocument.Parse(intent.Body);
+                var parent = body.RootElement.Text("parent_change_id");
+                return body.RootElement.Text("parent_relation") == "CORRECTS_REJECTED" && Guid.TryParseExact(parent, "D", out _)
+                    ? $"수정 요청 생성 · 원본 {parent[..8]}" : "새 변경 요청 생성";
+            }
+            var parts = intent.Path.Split('/');
+            if (parts.Length != 6 || !intent.Path.StartsWith(Changes + "/", StringComparison.Ordinal)
+                || !Guid.TryParseExact(parts[4], "D", out _) || intent.Revision is not int revision)
+                return null;
+            var action = parts[5] switch
+            {
+                "evaluation-runs" when HasRole("ANALYST") => "전체 사례 평가",
+                "submit" when HasRole("ANALYST") => "현업 검토 제출",
+                "domain-decision" when HasRole("DOMAIN_REVIEWER") => DecisionLabel("현업", intent.Body),
+                "release-decision" when HasRole("RELEASE_APPROVER") => DecisionLabel("최종", intent.Body),
+                _ => null
+            };
+            return action is null ? null : $"{action} · 요청 {parts[4][..8]} · 개정 {revision}";
+        }
+        catch (JsonException error)
+        {
+            throw new IOException("원래 요청의 작업을 확인할 수 없습니다.", error);
+        }
+
+        static string? DecisionLabel(string stage, string json)
+        {
+            using var body = JsonDocument.Parse(json);
+            return body.RootElement.Text("decision") switch
+            {
+                "APPROVE" => $"{stage} 승인",
+                "REJECT" => $"{stage} 반려",
+                _ => null
+            };
+        }
     }
 
     internal async Task<MutationReceipt> WriteAsync(string path, JsonElement body, int? revision, CancellationToken cancellation)
@@ -155,21 +202,34 @@ internal sealed class WorkspaceClient : IDisposable
         return await DispatchAsync(intent, true, cancellation);
     }
 
-    internal async Task<MutationReceipt> RecoverAsync(CancellationToken cancellation)
+    internal async Task<MutationReceipt> RecoverAsync(RequestIntent intent, CancellationToken cancellation)
     {
         using var guard = LockScope();
-        var intent = ReadIntent() ?? throw new InvalidOperationException("확인할 원래 요청이 없습니다.");
+        // The lock covers GET, conditional POST and cleanup. It cannot cover
+        // the time between rendering a pending action and the user's click.
+        RequireCurrentIntent(intent);
         if (intent.Context != context)
             throw new InvalidOperationException("원래 요청을 보낸 서버 작업공간으로 다시 연결하세요. 복원본에서 기존 요청을 다시 보내지 않습니다.");
+        if (DescribePending(intent) is null)
+            throw new InvalidOperationException("현재 역할에서는 원래 요청을 복구할 수 없습니다.");
         try
         {
             var (_, payload) = await SendAsync(HttpMethod.Get, "/api/v1/mutations/" + Uri.EscapeDataString(intent.Key), null, null, cancellation);
+            if (!payload.Flag("replayed")) throw new InvalidDataException("원래 요청의 저장 결과를 확인하지 못했습니다.");
             return Resolve(intent, payload.Number("original_status"), payload);
         }
         catch (WorkspaceException error) when (error.Status == HttpStatusCode.NotFound && error.Code == "NOT_FOUND")
         {
+            RequireCurrentIntent(intent);
             return await DispatchAsync(intent, false, cancellation);
         }
+    }
+
+    private void RequireCurrentIntent(RequestIntent expected)
+    {
+        // Record equality includes key, path, exact JSON body, revision and context.
+        if (ReadIntent() != expected)
+            throw new InvalidOperationException("다른 창에서 원래 요청을 처리했거나 변경했습니다. 현재 표시된 복구 대상을 다시 확인하세요.");
     }
 
     private async Task<MutationReceipt> DispatchAsync(RequestIntent intent, bool first, CancellationToken cancellation)
@@ -182,7 +242,7 @@ internal sealed class WorkspaceClient : IDisposable
         catch (WorkspaceException error) when (first && (int)error.Status >= 400 && (int)error.Status < 500
             && error.Code is not ("INVALID_RESPONSE" or "REQUEST_CONTEXT_CHANGED"))
         {
-            File.Delete(intentFile!);
+            if (ReadIntent() == intent) File.Delete(intentFile!);
             throw;
         }
     }
@@ -198,6 +258,7 @@ internal sealed class WorkspaceClient : IDisposable
             || payload.Field("replayed").ValueKind is not (JsonValueKind.True or JsonValueKind.False))
             throw new InvalidDataException("원래 요청에 대응하는 저장 결과를 확인하지 못했습니다.");
 
+        RequireCurrentIntent(intent);
         File.Delete(intentFile!);
         return new MutationReceipt(id, responseRevision, payload.Flag("replayed"));
     }
@@ -216,7 +277,14 @@ internal sealed class WorkspaceClient : IDisposable
         try
         {
             var secret = ProtectedData.Unprotect(File.ReadAllBytes(intentFile), scope, DataProtectionScope.CurrentUser);
-            try { return JsonSerializer.Deserialize<RequestIntent>(secret) ?? throw new InvalidDataException("원래 요청 기록이 비어 있습니다."); }
+            try
+            {
+                var intent = JsonSerializer.Deserialize<RequestIntent>(secret);
+                if (intent is null || string.IsNullOrEmpty(intent.Path) || string.IsNullOrEmpty(intent.Key)
+                    || string.IsNullOrEmpty(intent.Body) || string.IsNullOrEmpty(intent.Context))
+                    throw new IOException("원래 요청 기록이 비어 있습니다.");
+                return intent;
+            }
             finally { CryptographicOperations.ZeroMemory(secret); }
         }
         catch (FileNotFoundException) { return null; }

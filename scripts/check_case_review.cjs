@@ -75,6 +75,111 @@ test('no saved coverage is distinguished from a failed evaluation', async () => 
   assert.ok(ui.get('submit-change').disabled);
 });
 
+async function dayFixture({ actual = 10, expected = 12, status = 'AVAILABLE', revise, reply } = {}) {
+  const complete = status !== 'INCONCLUSIVE';
+  const verdict = complete ? (actual === expected ? 'PASS' : 'FAIL') : 'INCONCLUSIVE';
+  const row = { case_id: 'case', verdict, complete, error_code: complete ? null : 'POLICY_CONFLICT',
+    resolution_status: complete ? 'RESOLVED' : 'INCONCLUSIVE' };
+  const days = { schema: 'evaluation_day_comparison_v1', run_id: report.run_id,
+    recorded_revision: report.recorded_revision, run_input_sha256: hash,
+    cases: [{ case_id: row.case_id, status, actual_days: status === 'AVAILABLE' ? actual : null,
+      expected_days: status === 'AVAILABLE' ? expected : null,
+      delta_days: status === 'AVAILABLE' ? actual - expected : null }] };
+  const coverage = { ...report, cases: [{ ...report.cases[0], ...row, selected_rule_id: complete ? 'rule-A' : null }] };
+  const ui = await app({ initial: complete ? verdict === 'FAIL' ? 'BLOCK' : 'PASS' : 'INCOMPLETE', openFirst: false,
+    runOverrides: { ...runOverrides, schema: 'evaluation_run_v2', case_results: [row] },
+    extraGet(url) {
+      if (url.endsWith('/coverage')) return response(coverage);
+      assert.ok(url.endsWith('/evaluation-runs/run-2/day-comparison'));
+      return reply ? reply(days) : response(days);
+    },
+  });
+  const { snapshot, latest_run: run } = ui.current;
+  run.change_id = snapshot.change_id;
+  for (const key of ['candidate_snapshot_id', 'source_bundle_id', 'dataset_version_id', 'suite_version_id', 'evaluator_version_id']) {
+    snapshot[key] ??= key;
+    coverage[key] = run[key] = snapshot[key];
+  }
+  revise?.(days, coverage, run);
+  await ui.connected().find(el => el.dataset.changeId === snapshot.change_id).onclick();
+  return ui;
+}
+
+test('stored days explain a mismatch, zero or exact match without overwriting another input', async () => {
+  for (const [actual, expected, delta] of [[10, 12, '2일 짧습니다.'], [0, 0, '일치합니다.'], [9999, 0, '9999일 깁니다.']]) {
+    const ui = await dayFixture({ actual, expected });
+    assert.equal(ui.calls.length, 3, 'no report until the reviewer asks');
+    ui.get('case-0').value = '17';
+    ui.get('case-form').oninput();
+    await ui.get('inspect-case-0').onclick();
+    const text = ui.get('case-proof').textContent;
+    for (const part of ['평가 결과', actual + '일', '조항 기준', expected + '일', delta]) assert.ok(text.includes(part), part);
+    assert.equal(ui.get('case-0').value, '17');
+    assert.equal(ui.get('submit-change').disabled, true);
+    assert.equal(ui.calls.filter(c => c.url.endsWith('/day-comparison')).length, 1);
+    assert.ok(ui.calls.every(c => c.method === 'GET'));
+  }
+});
+
+test('missing or inconclusive day evidence never substitutes the preset', async () => {
+  for (const status of ['NOT_RECORDED', 'INCONCLUSIVE']) {
+    const ui = await dayFixture({ status });
+    await ui.get('inspect-case-0').onclick();
+    const text = ui.get('case-proof').textContent;
+    assert.match(text, status === 'INCONCLUSIVE' ? /판정을 확정할 수 없/ : /저장된 일수가 없/);
+    assert.doesNotMatch(text, /30일|10일|12일|null일/);
+  }
+});
+
+test('a different run, snapshot, case, impossible number or inconsistent verdict cannot supply day evidence', async () => {
+  for (const revise of [
+    d => { d.run_id = 'earlier'; }, d => { d.recorded_revision++; },
+    d => { d.run_input_sha256 = 'c'.repeat(64); }, d => { d.cases.push({ ...d.cases[0] }); },
+    d => { d.cases[0].case_id = 'unrelated'; }, d => { d.cases[0].actual_days = '10'; },
+    d => { d.cases[0].delta_days = 2; },
+    d => { Object.assign(d.cases[0], { actual_days: 12, delta_days: 0 }); },
+    (_d, c) => { c.source_bundle_id = 'wrong-bundle'; },
+    (_d, c) => { c.cases[0].error_code = 'POLICY_CONFLICT'; },
+  ]) {
+    const ui = await dayFixture({ revise });
+    await ui.get('inspect-case-0').onclick();
+    const text = ui.get('case-proof').textContent;
+    assert.doesNotMatch(text, /10일|12일/);
+    assert.match(text, /일치하지 않/);
+  }
+});
+
+test('revocation in the day read removes all earlier evidence', async () => {
+  const ui = await dayFixture({ reply: () => ({ ok: false, status: 403, json: async () => ({ error: { code: 'FORBIDDEN' } }) }) });
+  await ui.get('inspect-case-0').onclick();
+  assert.equal(ui.get('case-proof'), null);
+  assert.equal(ui.get('evaluate'), null);
+  assert.match(ui.get('message').textContent, /403/);
+});
+
+test('a saved run for another change, revision, version or active run cannot populate this change', async () => {
+  for (const patch of [{ change_id: 'unrelated' }, { recorded_revision: 5 }, { suite_version_id: 'other' }, { id: 'old' }]) {
+    const ui = await dayFixture({ revise: (_, __, run) => Object.assign(run, patch) });
+    assert.equal(ui.get('inspect-case-0'), null);
+    assert.equal(ui.get('submit-change'), null);
+    assert.match(ui.get('detail').textContent, /일치하지 않/);
+    assert.equal(ui.get('detail').getAttribute('aria-busy'), 'false');
+  }
+});
+
+test('closing the proof while its measurements are pending invalidates the response', async () => {
+  let finish;
+  const ui = await dayFixture({ reply: days => new Promise(resolve => { finish = () => resolve(response(days)); }) });
+  const opening = ui.get('inspect-case-0').onclick();
+  await settle();
+  assert.ok(finish);
+  ui.get('case-proof').onkeydown({ key: 'Escape', preventDefault() {} });
+  finish();
+  await opening;
+  assert.equal(ui.get('case-proof').hidden, true);
+  assert.equal(ui.get('case-proof').textContent, '');
+});
+
 test('a manual edit or CSV selection prevents accidental submission of an earlier PASS', async () => {
   const ui = await app();
   const submit = ui.get('submit-change');
@@ -163,6 +268,36 @@ for (const [action, status] of [['load-run-history', 401], ['read-coverage', 403
   });
 }
 
+for (const action of ['load-run-history', 'read-coverage', 'compare-runs']) {
+  test(`integrity failure in ${action} revokes the selected change, even during review`, async () => {
+    const code = action === 'load-run-history' ? 'EXECUTION_CONFIG_UNVERIFIED' : 'EVIDENCE_RECORD_TAMPERED';
+    let compromised = false;
+    const ui = await app({ decisionStage: 'PENDING_RELEASE', extraGet: url => {
+      if (url.endsWith('/review')) return new Promise(() => {});
+      if (compromised) return { ok: false, status: 409, json: async () => ({ error: { code } }) };
+      return response({ total_runs: 2, runs: [{ id: 'run-2', recorded_revision: 2 }, { id: 'older', recorded_revision: 1 }] });
+    } });
+    if (action !== 'load-run-history') await ui.get('load-run-history').onclick();
+    ui.get('decision-APPROVE').onclick();
+    assert.equal(ui.get('decision-dialog').open, true);
+    compromised = true;
+    await ui.get(action).onclick();
+    assert.equal(ui.get('decision-APPROVE'), null);
+    assert.equal(ui.get('decision-dialog').open, false);
+    assert.doesNotMatch(ui.get('detail').textContent, /Synthetic/);
+    assert.ok(ui.get('message').textContent.includes(code));
+    assert.ok(ui.calls.every(call => call.method === 'GET'));
+  });
+}
+
+test('an unavailable history service leaves the request open for retry', async () => {
+  const ui = await app({ extraGet: () => ({ ok: false, status: 503, json: async () => ({ error: { code: 'BUSY' } }) }) });
+  await ui.get('load-run-history').onclick();
+  assert.equal(ui.get('load-run-history').disabled, false);
+  assert.match(ui.get('detail').textContent, /Synthetic/);
+  assert.match(ui.get('run-history').textContent, /다시 조회/);
+});
+
 test('a forbidden CSV preview withdraws the prior PASS and its submit control', async () => {
   const ui = await app({ denyPreview: true });
   ui.get('case-csv').files = [{ size: 10 }];
@@ -184,6 +319,21 @@ test('an invalid historical evidence diagnostic clears the stale review, retaini
 test('saved completion and gate remain paired for reconnect', async () => {
   const ui = await app();
   assert.match(ui.get('run-result').textContent, /COMPLETE · PASS/);
+});
+
+test('the rule can be resolved even when the recorded answer fails', async () => {
+  for (const [initial, verdict, gate, evidence] of [
+    ['BLOCK', '실패', '조건 미충족', '적용 규칙 확인'],
+    ['PASS', '통과', '평가 통과', '적용 규칙 확인'],
+    ['INCOMPLETE', '미확정', '평가 미완료', '판정 보류'],
+  ]) {
+    const ui = await app({ initial });
+    const row = ui.get('inspect-case-0').textContent;
+    assert.ok(row.includes(verdict), row);
+    assert.ok(row.includes(evidence), row);
+    assert.doesNotMatch(row, /RESOLVED|INCONCLUSIVE/);
+    assert.ok(ui.get('run-result').textContent.includes(gate), initial);
+  }
 });
 
 test('a denial arriving during an approval closes the dialog and keeps independent rejection', async () => {

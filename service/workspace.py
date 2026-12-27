@@ -21,7 +21,14 @@ from service.api.errors import DomainError, error_payload
 from service.api.v1 import build_router
 from service.auth import DemoTokenAuthenticator, current_actor
 from service.domain.canonical import canonical_bytes, content_hash
-from service.repositories import ZERO, add_payload, decode, load_history, require
+from service.repositories import (
+    ZERO,
+    add_payload,
+    begin_page_read,
+    decode,
+    page_snapshots,
+    require,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTORS = {'analyst': 'ANALYST', 'reviewer': 'DOMAIN_REVIEWER',
@@ -163,6 +170,7 @@ def create_workspace_app(session_factory, registry):
              'schema': {'type': 'integer', 'minimum': 1, 'maximum': 200, 'default': 200}}]})
     async def changes(request: Request):
         with session_factory() as db, db.begin():
+            begin_page_read(db)
             actor = actor_for(request, db, allow_query=True)
             pairs = request.query_params.multi_items()
             query = dict(pairs)
@@ -180,13 +188,7 @@ def create_workspace_app(session_factory, registry):
                 # Position only, never an authorization credential or row lookup.
                 statement = statement.where(m.Change.id > after)
             page = list(db.execute(statement.order_by(m.Change.id).limit(limit + 1)).scalars())
-            results = []
-            for change in page[:limit]:
-                try:
-                    results.append(load_history(db, actor.tenant_id, change.id)['snapshot'])
-                except DomainError:
-                    results.append(dict(change_id=change.id, tenant_id=actor.tenant_id, title='기록 무결성 오류',
-                        pack_version_id='—', revision=change.revision, status='INTEGRITY_INVALID'))
+            results = page_snapshots(db, actor.tenant_id, page[:limit])
             return {'data': results, 'pagination': {'limit': limit,
                 'next_cursor': page[limit - 1].id if len(page) > limit else None}}
 

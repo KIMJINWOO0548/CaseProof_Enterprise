@@ -15,14 +15,14 @@ public partial class MainWindow
             Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = Math.Min(560, Math.Max(390, ActualWidth - 75)), MaxHeight = Math.Max(420, ActualHeight - 44),
             SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-            FontFamily = FontFamily, FontSize = 13, Background = (Brush)FindResource("SurfaceBrush"),
+            FontFamily = FontFamily, FontSize = 14, Background = (Brush)FindResource("SurfaceBrush"),
             Foreground = (Brush)FindResource("InkBrush")
         };
         dialog.SourceInitialized += (_, _) => NativeWindowAppearance.Apply(dialog);
         var layout = new DockPanel { Margin = new Thickness(24, 20, 24, 18), LastChildFill = true };
         var commands = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        var cancel = new Button { Content = "취소", IsCancel = true, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 7, 0), MinHeight = 34 };
-        var confirm = new Button { Content = command, Padding = new Thickness(14, 6, 14, 6), MinHeight = 34 };
+        var cancel = new Button { Content = "취소", IsCancel = true, Padding = new Thickness(18, 6, 18, 6), Margin = new Thickness(0, 0, 8, 0) };
+        var confirm = new Button { Content = command, Padding = new Thickness(18, 6, 18, 6) };
         AutomationProperties.SetAutomationId(confirm, automationId);
         AutomationProperties.SetAutomationId(cancel, "CancelDialogButton");
         if (TryFindResource("PrimaryButton") is Style action) confirm.Style = action;
@@ -59,7 +59,6 @@ public partial class MainWindow
             };
             AutomationProperties.SetLabeledBy(input, caption);
             input.Margin = new Thickness(0, 0, 0, 10);
-            input.MinHeight = Math.Max(input.MinHeight, 32);
             input.Padding = new Thickness(8, 5, 8, 5);
             if (input is ComboBox { IsEditable: false }
                 && input.ReadLocalValue(StyleProperty) == DependencyProperty.UnsetValue

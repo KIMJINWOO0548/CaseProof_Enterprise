@@ -1,0 +1,86 @@
+<Window x:Class="CaseProof.Desktop.CsvReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="합성 CSV 점검" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        MinWidth="560" MinHeight="380" FontFamily="Segoe UI, Malgun Gothic" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource InkBrush}">
+    <Window.Resources>
+        <Style x:Key="CsvValue" TargetType="TextBlock" BasedOn="{StaticResource TableText}">
+            <Setter Property="Margin" Value="0,10" />
+            <Setter Property="LineHeight" Value="22" />
+        </Style>
+        <Style x:Key="CsvDays" TargetType="TextBlock" BasedOn="{StaticResource CsvValue}">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
+        <Style x:Key="CsvDates" TargetType="TextBlock" BasedOn="{StaticResource CsvValue}">
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style x:Key="CsvCode" TargetType="TextBlock" BasedOn="{StaticResource CsvValue}">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+        </Style>
+        <Style x:Key="ReviewTable" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="CanUserSortColumns" Value="False" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="24,20,24,15">
+            <DockPanel>
+                <TextBlock x:Name="ReviewStatus" DockPanel.Dock="Right" VerticalAlignment="Center"
+                           Margin="12,0,0,0" Padding="10,5" FontWeight="SemiBold" FontSize="13"
+                           Background="{StaticResource AccentSoftBrush}" Foreground="{StaticResource AccentBrush}" />
+                <TextBlock x:Name="ReviewTitle" AutomationProperties.HeadingLevel="Level1"
+                           TextWrapping="Wrap" FontSize="21" FontWeight="SemiBold" />
+            </DockPanel>
+            <TextBlock x:Name="CsvTarget" AutomationProperties.AutomationId="CsvTarget"
+                       TextWrapping="Wrap" Margin="0,7,0,0" Style="{StaticResource MetaText}" />
+        </StackPanel>
+        <DataGrid x:Name="CsvCasesGrid" AutomationProperties.AutomationId="CsvCasesGrid"
+                  AutomationProperties.Name="평가할 답변 일수와 적용 조건" Grid.Row="1"
+                  Style="{StaticResource ReviewTable}" Margin="16,0" Visibility="Collapsed">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="검증 사례" Binding="{Binding Id}" Width="1.1*" ElementStyle="{StaticResource CsvValue}" />
+                <DataGridTextColumn Header="답변 일수" Binding="{Binding Days}" Width="92" ElementStyle="{StaticResource CsvDays}" />
+                <DataGridTextColumn Header="기준일 입력과 관측 시각" Binding="{Binding Dates}" Width="2.45*" ElementStyle="{StaticResource CsvDates}" />
+                <DataGridTextColumn Header="특약 조건" Binding="{Binding Riders}" Width="1.4*" ElementStyle="{StaticResource CsvValue}" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <DataGrid x:Name="CsvErrorsGrid" AutomationProperties.AutomationId="CsvErrorsGrid"
+                  AutomationProperties.Name="원본 CSV의 오류 위치와 수정 방법" Grid.Row="1"
+                  Style="{StaticResource ReviewTable}" Margin="16,0" Visibility="Collapsed">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="원본 위치" Binding="{Binding Location}" Width="1.15*" ElementStyle="{StaticResource CsvValue}" />
+                <DataGridTextColumn Header="오류 코드" Binding="{Binding Code}" Width="1.2*" ElementStyle="{StaticResource CsvCode}" />
+                <DataGridTextColumn Header="수정 방법" Binding="{Binding Guidance}" Width="2.6*" ElementStyle="{StaticResource CsvValue}" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <Border Grid.Row="2" Background="{StaticResource CanvasBrush}" BorderThickness="0,1,0,0"
+                BorderBrush="{StaticResource RuleBrush}" Padding="24,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                    <Button x:Name="CancelDialogButton" AutomationProperties.AutomationId="CancelDialogButton"
+                            Content="취소" IsCancel="True" Padding="18,4" />
+                    <Button x:Name="EvaluationConfirmButton" AutomationProperties.AutomationId="EvaluationConfirmButton"
+                            Content="이 입력으로 평가 실행" Style="{StaticResource PrimaryButton}"
+                            Visibility="Collapsed" Margin="8,0,0,0" Click="ConfirmEvaluation" />
+                </StackPanel>
+                <TextBlock x:Name="ReviewHelp" AutomationProperties.AutomationId="CsvReviewHelp" VerticalAlignment="Center"
+                           TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource MutedBrush}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

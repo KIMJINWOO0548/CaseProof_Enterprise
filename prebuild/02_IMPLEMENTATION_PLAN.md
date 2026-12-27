@@ -172,7 +172,7 @@
 - [ ] Verify no external adapter calls occur while transaction holds tenant lock; request cancellation cannot commit half a state.
 - [ ] Run target and full suites; commit G2 completion only with actual role/worker/DB/latency evidence.
 
-**Evidence boundary:** 100 two-physical-session same-key races, actual PostgreSQL deadlock victim rollback, lock timeout rollback, and separate executor/HTTP 503 mapping are tested. The different-change race is verified in the 651a5bc PG17 CI (460 PASS total). An external-adapter lock-boundary test is not executed because no external adapter is enabled. Cancellation rollback is covered in the SQLite executor test, not claimed as a separate PG cancellation test.
+**Evidence boundary:** 100 two-physical-session same-key races, actual PostgreSQL deadlock victim rollback, lock timeout rollback, and separate executor/HTTP 503 mapping are tested. The different-change race is verified in the 651a5bc PG17 CI (460 PASS total). An external-adapter lock-boundary test is not executed because no external adapter is enabled. SQLite executor cancellation is covered. [Dedicated PG tests](../docs/G2_POSTGRES.md) now cover pre-commit cancellation, timeout, actor revocation during a lock wait and page snapshots. The local Windows run has no disposable PG configuration. Confirm the PG17 CI job for the exact commit before counting these tests as executed.
 
 ## G3 — approved synthetic policy packs and time/context
 
@@ -198,6 +198,9 @@
 - [x] Verify the above on local fixtures with Node handlers and the core workflow with Chrome, including seven viewport widths and keyboard case navigation. See the 2026-12-13 entry in [validation](../docs/VALIDATION.md).
 - [x] Follow a 390px keyboard-only create, correct, submit and approve flow with three synthetic actors. Reconcile the rendered envelope digest and accepted writes with the disposable SQLite records. [Evidence](../docs/evidence/v1-keyboard-20261213.json)
 - [x] Verify stage filtering and reset on Windows and web, preserve complete run counts when filtering cases, and check the selected verdict and evidence in wide and compact Windows views. [Design checks](../docs/evidence/workbench-design-20261213.json)
+- [x] Review recorded day differences on web and Windows, verify zero against missing values and compare a saved failure with its correction. [Scope](../docs/DAY_COMPARISON.md)
+- [x] Export registered synthetic CSV defaults, inspect dates and riders before evaluation and prevent mixed manual and file input. [Walkthrough](../docs/CSV_PREVIEW.md)
+- [x] Block obsolete draft submission when a newer revision is observed. Check explicit refresh and recovery in two Chrome tabs and two Windows instances. [Validation](../docs/VALIDATION.md)
 - [ ] Exercise 403/404/409/422/loading/empty/network states, keyboard navigation, focus restoration, labels, textual verdicts and narrow viewport.
 - [ ] Render user/source/model text with text nodes; test XSS payloads in reason/title/output, no executable HTML. Do not store bearer tokens in browser persistent storage.
 - [ ] Run real Playwright clicks with three distinct users and server+DB assertions. Record browser/version and failures separately from API tests. User study with five participants remains a separate observed activity.

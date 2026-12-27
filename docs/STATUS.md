@@ -1,5 +1,18 @@
 # 구현 상태 — 5.3.0.dev6
 
+## 2026-12-27 · 답변 수정과 재평가
+
+독립형 `/api/v1`에서 [공개 합성 사례의 일수](DAY_COMPARISON.md)를 적용 조항과 나란히 확인한다. [웹](images/web-comparison.png)과 [Windows](images/windows-comparison.png)에서 수정 전후를 비교할 수 있다. 예전 기록에 없는 숫자는 표시하지 않는다. [14초 시연과 장면별 해설](demo/index.html)은 첫 실패에서 현업 검토 요청까지 보여 준다.
+
+- [합성 CSV](CSV_PREVIEW.md)는 등록된 사례로 양식을 만들고, 점검한 값과 날짜·특약을 확인한 뒤 평가한다. 파일 점검만으로 평가가 저장되지는 않는다.
+- [더 최근의 평가](RUN_COMPARISON.md)가 확인되면 이전 결과의 제출을 막는다. 사용자가 새로 조회하기 전까지는 다른 창의 변경을 자동으로 감지하지 않는다.
+- 저장과 [요청 복구](REQUEST_RECONNECT.md)에서 대상과 권한을 다시 확인한다. 잠금 대기 중 권한 회수와 취소는 [PostgreSQL 전용 검사](G2_POSTGRES.md)와 로컬 검사를 구분한다.
+- [목록 조회](CHANGE_LIST_PAGINATION.md)는 한 페이지 안에서 같은 시점의 감사 기록을 사용한다. [백업과 복원](operations/RECOVERY.md)은 저장된 조항 보고서를 실행별로 대조한다.
+
+기본 `/api`의 제출 조건은 유지된다. 데모 승인 기록은 실제 보험금 지급이나 운영 배포를 실행하지 않는다. 외부 서명은 연결하지 않았다. [검증 결과와 남은 항목](VALIDATION.md)
+
+## 이전 작업
+
 2026-12-14 · [Stageshow 시연](demo/wide.mp4)은 합성 규칙 H-1에서 답변 일수를 수정하고 현업 검토를 요청하는 과정을 보여 준다. [세로 영상](demo/compact.mp4)과 [정지 화면](demo/wide.png)을 함께 제공한다. Windows와 웹의 로그인·평가·반려 후 수정 안내를 정리하고 실제 화면 8장을 다시 캡처했다. [검증 범위](VALIDATION.md)
 
 2026-12-13 · [Windows 작업 현황](images/windows-queue.png)과 [웹 작업 현황](images/web-queue.png)에서 검토 단계별 요청을 바로 찾을 수 있다. [Windows 사례 검토](images/windows-case-review.png)에서는 저장된 전체 판정 분포와 현재 선택한 사례를 구분한다. [웹 검토](images/web-review.jpg)는 적용 조항과 승인 기록을 함께 보여 준다. [검사 기록](evidence/workbench-design-20261213.json)

@@ -114,25 +114,103 @@ def load_refs(db, tenant_id, snapshot):
 
 
 def lock_related(db, tenant_id):
-    # Tenant head serializes writers; immutable rows need no UPDATE privilege for row locks.
-    excluded = {m.Change.__table__.name, m.TenantAuditHead.__table__.name, m.IdempotencyRecord.__table__.name,
-                m.Actor.__table__.name, m.Tenant.__table__.name}
+    # The tenant head serializes writers. Immutable rows require only ordered
+    # identity reads here. Payload validation happens on the selected history.
+    excluded = {
+        m.Change.__table__.name,
+        m.TenantAuditHead.__table__.name,
+        m.IdempotencyRecord.__table__.name,
+        m.Actor.__table__.name,
+        m.Tenant.__table__.name,
+    }
     for table in sorted(m.BaseV1.metadata.tables.values(), key=lambda table: table.name):
         if table.name not in excluded:
-            db.execute(select(table).where(table.c.tenant_id == tenant_id).order_by(*table.primary_key.columns)).all()
+            keys = tuple(table.primary_key.columns)
+            db.execute(
+                select(*keys).where(table.c.tenant_id == tenant_id).order_by(*keys)
+            ).all()
+
+
+_INVALID_RECORD = (KeyError, IndexError, AttributeError, TypeError, ValueError, OverflowError)
+
+
+def _tenant_audit(db, tenant_id):
+    """Validate the entire chain before using any per-change subset."""
+    events = sorted(
+        (decode(row) for row in rows(db, m.AuditEvent, tenant_id)),
+        key=lambda event: event["sequence"],
+    )
+    head = db.get(m.TenantAuditHead, tenant_id)
+    require(head is not None, "AUDIT_INTEGRITY_FAILURE")
+    previous = ZERO
+    by_change = {}
+    for index, event in enumerate(events, 1):
+        require(
+            event["sequence"] == index and event["prev_hash"] == previous,
+            "AUDIT_INTEGRITY_FAILURE",
+        )
+        require(event["subject_type"] == "CHANGE", "AUDIT_INTEGRITY_FAILURE")
+        previous = content_hash("audit-event", event)
+        by_change.setdefault(event["subject_id"], []).append(event)
+    require(
+        head.sequence == len(events) and head.head_sha256 == previous,
+        "AUDIT_INTEGRITY_FAILURE",
+    )
+    return events, by_change, head
+
+
+def begin_page_read(db):
+    """Pin just this page, including its actor check, to one database view."""
+    dialect = db.get_bind().dialect.name
+    if dialect == "sqlite":
+        # sqlite3 legacy transaction control does not begin a transaction on SELECT.
+        connection = db.connection()
+        if not connection.connection.driver_connection.in_transaction:
+            connection.exec_driver_sql("BEGIN")
+    elif dialect == "postgresql":
+        db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+
+
+def page_snapshots(db, tenant_id, changes):
+    """Share verified events only inside the authorized page transaction."""
+    if not changes:
+        return []
+    require(all(c.tenant_id == tenant_id for c in changes), "NOT_FOUND")
+
+    def invalid(change):
+        return {
+            "change_id": change.id,
+            "tenant_id": tenant_id,
+            "title": "기록 무결성 오류",
+            "pack_version_id": "—",
+            "revision": change.revision,
+            "status": "INTEGRITY_INVALID",
+        }
+
+    try:
+        audit = _tenant_audit(db, tenant_id)
+    except _INVALID_RECORD:
+        return [invalid(change) for change in changes]
+    results = []
+    for change in changes:
+        try:
+            results.append(_load_history(db, change, audit=audit)["snapshot"])
+        except _INVALID_RECORD:
+            results.append(invalid(change))
+    return results
 
 
 def load_history(db, tenant_id, change_id):
     try:
-        return _load_history(db, tenant_id, change_id)
-    except (KeyError, IndexError, AttributeError, TypeError, ValueError, OverflowError) as exc:
-        if isinstance(exc, DomainError):
-            raise
-        raise DomainError('EVIDENCE_RECORD_TAMPERED') from None
+        return _load_history(db, get_change(db, tenant_id, change_id))
+    except DomainError:
+        raise
+    except _INVALID_RECORD:
+        raise DomainError("EVIDENCE_RECORD_TAMPERED") from None
 
 
-def _load_history(db, tenant_id, change_id):
-    projection = get_change(db, tenant_id, change_id)
+def _load_history(db, projection, *, audit=None):
+    tenant_id, change_id = projection.tenant_id, projection.id
     history = {}
     for name, model in (('snapshots', m.ChangeRevision), ('transitions', m.ChangeTransition),
                         ('runs', m.EvaluationRun), ('decisions', m.DecisionNote)):
@@ -143,16 +221,10 @@ def _load_history(db, tenant_id, change_id):
     history['snapshots'], history['transitions'] = snapshots, transitions
     history['runs'].sort(key=lambda p: (p['recorded_revision'], p['id']))
     history['decisions'].sort(key=lambda p: (p['output_revision'], p['id']))
-    tenant_events = sorted([decode(row) for row in rows(db, m.AuditEvent, tenant_id)], key=lambda p: p['sequence'])
-    head = db.get(m.TenantAuditHead, tenant_id)
-    require(head is not None, 'AUDIT_INTEGRITY_FAILURE')
-    previous = ZERO
-    for index, event in enumerate(tenant_events, 1):
-        require(event['sequence'] == index and event['prev_hash'] == previous, 'AUDIT_INTEGRITY_FAILURE')
-        require(event['subject_type'] == 'CHANGE', 'AUDIT_INTEGRITY_FAILURE')
-        previous = content_hash('audit-event', event)
-    require(head.sequence == len(tenant_events) and head.head_sha256 == previous, 'AUDIT_INTEGRITY_FAILURE')
-    events = [event for event in tenant_events if event['subject_id'] == change_id]
+    tenant_events, by_change, head = (
+        audit if audit is not None else _tenant_audit(db, tenant_id)
+    )
+    events = by_change.get(change_id, [])
     require(len(snapshots) == len(transitions) == len(events) == projection.revision and bool(snapshots))
     run_map = {p['id']: p for p in history['runs']}
     note_map = {p['id']: p for p in history['decisions']}

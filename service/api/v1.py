@@ -39,18 +39,49 @@ def _identity(value):
     return TypeAdapter(UUIDv4).validate_python(value, strict=True)
 
 
-def _schema(model):
+def _schema(model, *, portable_patterns=False):
     schema = model.model_json_schema()
-    definitions = schema.pop('$defs', {})
+    definitions = schema.pop("$defs", {})
+
     def inline(value):
         if isinstance(value, list):
             return [inline(item) for item in value]
         if isinstance(value, dict):
-            if '$ref' in value:
-                return inline(definitions[value['$ref'].split('/')[-1]])
+            if "$ref" in value:
+                return inline(definitions[value["$ref"].split("/")[-1]])
+            if portable_patterns and value.get("pattern", "").endswith(r"\z"):
+                # Publish the strict end anchor used by the JSON contracts.
+                value = {**value, "pattern": value["pattern"][:-2] + r"$(?![\s\S])"}
             return {key: inline(item) for key, item in value.items()}
         return value
+
     return inline(schema)
+
+
+def _day_report_responses():
+    from service.api.report_responses import DayComparisonResponse, ReadErrorResponse
+
+    data = _schema(DayComparisonResponse, portable_patterns=True)
+    error = _schema(ReadErrorResponse, portable_patterns=True)
+    descriptions = {
+        200: "Saved day comparison for the selected run",
+        401: "Authentication required",
+        403: "No active workspace role",
+        404: "Change or run not found",
+        409: "Inconsistent or unverified history or saved report",
+        422: "Invalid change ID, run ID or query parameters",
+        500: "Internal error",
+        503: "Service temporarily unavailable",
+    }
+    return {
+        status: {
+            "description": description,
+            "content": {
+                "application/json": {"schema": data if status == 200 else error}
+            },
+        }
+        for status, description in descriptions.items()
+    }
 
 
 def _immutable_refs(history):
@@ -245,19 +276,36 @@ def build_router(session_factory, authenticator, *, request_context=None):
             return JSONResponse({'data': data}, headers={'Cache-Control': 'no-store'})
         return await respond(request, action)
 
-    @router.get('/changes/{change_id}/evaluation-runs/{run_id}/coverage')
+    @router.get("/changes/{change_id}/evaluation-runs/{run_id}/coverage")
     async def evaluation_coverage(change_id: str, run_id: str, request: Request):
+        return await saved_report(change_id, run_id, request, "coverage")
+
+    @router.get(
+        "/changes/{change_id}/evaluation-runs/{run_id}/day-comparison",
+        responses=_day_report_responses(),
+        description=(
+            "Read-only evaluation_day_comparison_v1 for an authorized saved run. AVAILABLE is limited to "
+            "recorded public synthetic workspace cases. NOT_RECORDED and INCONCLUSIVE leave all three "
+            "numbers null. delta_days is actual_days minus expected_days. No query parameters."
+        ),
+    )
+    async def evaluation_day_comparison(change_id: str, run_id: str, request: Request):
+        return await saved_report(change_id, run_id, request, "days")
+
+    async def saved_report(change_id, run_id, request, view):
         async def action():
-            from service.evaluation.coverage import read_coverage
+            from service.evaluation.coverage import read_reports
+
             actor = actor_for(request)
             _identity(change_id)
             _identity(run_id)
-            require(not request.query_params, 'INVALID_REQUEST')
+            require(not request.query_params, "INVALID_REQUEST")
             with session_factory() as db, db.begin():
                 history = run_history(db, actor, change_id)
-                run = next((r for r in history['runs'] if r['id'] == run_id), None)
-                require(run is not None, 'NOT_FOUND')
-                return JSONResponse({'data': read_coverage(db, run)})
+                run = next((r for r in history["runs"] if r["id"] == run_id), None)
+                require(run is not None, "NOT_FOUND")
+                return JSONResponse({"data": read_reports(db, history, run)[view]})
+
         return await respond(request, action)
 
     @router.get('/changes/{change_id}/evaluation-runs/compare', description=(

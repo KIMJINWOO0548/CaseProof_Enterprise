@@ -1,10 +1,15 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- 44 typographic points = 58.67 device-independent pixels. Keep
+         the transparent insets inside each control's hit area. -->
+    <sys:Double x:Key="TouchTarget">60</sys:Double>
     <SolidColorBrush x:Key="CanvasBrush" Color="#0D1929" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="#111F31" />
     <SolidColorBrush x:Key="QueueBrush" Color="#0B1626" />
     <SolidColorBrush x:Key="RuleBrush" Color="#26394F" />
     <SolidColorBrush x:Key="InputRuleBrush" Color="#42596F" />
+    <SolidColorBrush x:Key="ControlEdgeBrush" Color="#7D95AE" />
     <SolidColorBrush x:Key="InkBrush" Color="#F1F6FB" />
     <SolidColorBrush x:Key="MutedBrush" Color="#A6B8CD" />
     <SolidColorBrush x:Key="AccentBrush" Color="#69E2CB" />
@@ -50,8 +55,8 @@
 
     <Style x:Key="MetaText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="LineHeight" Value="16" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="LineHeight" Value="19" />
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
@@ -63,16 +68,17 @@
     <Style x:Key="InputLabel" TargetType="Label">
         <Setter Property="Padding" Value="0,0,0,5" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style TargetType="Button">
-        <Setter Property="MinHeight" Value="28" />
-        <Setter Property="Padding" Value="11,3" />
+        <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
+        <Setter Property="MinWidth" Value="{StaticResource TouchTarget}" />
+        <Setter Property="Padding" Value="13,5" />
         <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource InputRuleBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -81,12 +87,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="ButtonSurface" Padding="{TemplateBinding Padding}"
-                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          RecognizesAccessKey="True" />
+                    <Border Background="Transparent" Padding="0,7">
+                        <Border x:Name="ButtonSurface" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True" />
+                        </Border>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
@@ -148,7 +156,7 @@
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Background" Value="{StaticResource HoverBrush}" />
                 <Setter Property="BorderBrush" Value="{StaticResource RuleBrush}" />
-                <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -158,7 +166,6 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource ChromeInkBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="MinHeight" Value="27" />
         <Setter Property="Padding" Value="7,2" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource ChromeKeyboardFocus}" />
@@ -196,9 +203,9 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
         <Setter Property="CaretBrush" Value="{StaticResource InkBrush}" />
         <Setter Property="SelectionBrush" Value="{StaticResource InputRuleBrush}" />
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
         <Setter Property="Padding" Value="8,4" />
-        <Setter Property="BorderBrush" Value="{StaticResource InputRuleBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -209,9 +216,9 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
         <Setter Property="CaretBrush" Value="{StaticResource InkBrush}" />
         <Setter Property="SelectionBrush" Value="{StaticResource InputRuleBrush}" />
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
         <Setter Property="Padding" Value="8,4" />
-        <Setter Property="BorderBrush" Value="{StaticResource InputRuleBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -219,7 +226,7 @@
     </Style>
 
     <Style TargetType="ComboBox">
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="BorderBrush" Value="{StaticResource InputRuleBrush}" />
         <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
@@ -228,6 +235,7 @@
     </Style>
 
     <Style TargetType="ComboBoxItem">
+        <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
         <Setter Property="Padding" Value="8,5" />
@@ -235,7 +243,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
-                        <ContentPresenter />
+                        <ContentPresenter VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
@@ -259,10 +267,12 @@
                                       IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="FilterSurface" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource InputRuleBrush}"
-                                            BorderThickness="1" CornerRadius="5">
-                                        <Path Data="M 0,0 L 4,4 8,0" Stroke="{StaticResource MutedBrush}" StrokeThickness="1.3"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Border Background="Transparent" Padding="0,7">
+                                        <Border x:Name="FilterSurface" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource ControlEdgeBrush}"
+                                                BorderThickness="1" CornerRadius="5">
+                                            <Path Data="M 0,0 L 4,4 8,0" Stroke="{StaticResource MutedBrush}" StrokeThickness="1.3"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        </Border>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
@@ -302,15 +312,17 @@
     </Style>
 
     <Style TargetType="TabItem">
-        <Setter Property="Padding" Value="0,5" />
+        <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
+        <Setter Property="MinWidth" Value="{StaticResource TouchTarget}" />
+        <Setter Property="Padding" Value="11,4" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="TabSurface" Margin="0,0,16,0" Padding="{TemplateBinding Padding}"
-                            Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2">
-                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+                    <Border x:Name="TabSurface" Padding="{TemplateBinding Padding}"
+                            Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3">
+                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -364,8 +376,8 @@
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="SelectionUnit" Value="FullRow" />
         <Setter Property="RowHeaderWidth" Value="0" />
-        <Setter Property="MinRowHeight" Value="40" />
-        <Setter Property="ColumnHeaderHeight" Value="27" />
+        <Setter Property="MinRowHeight" Value="{StaticResource TouchTarget}" />
+        <Setter Property="ColumnHeaderHeight" Value="{StaticResource TouchTarget}" />
         <Setter Property="EnableRowVirtualization" Value="True" />
         <Setter Property="EnableColumnVirtualization" Value="True" />
     </Style>
@@ -381,9 +393,16 @@
         <Setter Property="BorderBrush" Value="{StaticResource RuleBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="DataGridCell">
@@ -425,10 +444,15 @@
         </Style.Triggers>
     </Style>
 
+    <Style x:Key="TableText" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="20" />
+    </Style>
+
     <Style x:Key="CaseOutcomeText" TargetType="TextBlock">
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Width" Value="46" />
         <Setter Property="Padding" Value="2,3" />
@@ -446,10 +470,9 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="TrailingGridText" TargetType="TextBlock">
+    <Style x:Key="TrailingGridText" TargetType="TextBlock" BasedOn="{StaticResource TableText}">
         <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <Style x:Key="QueueItemStyle" TargetType="ListBoxItem">
@@ -488,13 +511,14 @@
                 <ControlTemplate TargetType="Expander">
                     <StackPanel>
                         <ToggleButton x:Name="HeaderToggle" Content="{TemplateBinding Header}"
+                                      MinHeight="{StaticResource TouchTarget}"
                                       IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                       HorizontalContentAlignment="Left" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                       Foreground="{TemplateBinding Foreground}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="DisclosureSurface" Background="Transparent" Padding="2,4">
-                                        <StackPanel Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock x:Name="Chevron" Text="›" FontSize="15" Width="15" />
                                             <ContentPresenter VerticalAlignment="Center" />
                                         </StackPanel>

@@ -17,7 +17,12 @@ def tenant_context(db, tenant_id):
 
 def current_actor(db, actor):
     tenant_context(db, actor.tenant_id)
-    row = db.execute(select(Actor).where(Actor.tenant_id == actor.tenant_id, Actor.id == actor.actor_id)).scalar_one_or_none()
+    # A cached Actor instance can retain credentials from before a lock wait.
+    row = db.execute(
+        select(Actor.enabled, Actor.roles_payload).where(
+            Actor.tenant_id == actor.tenant_id, Actor.id == actor.actor_id
+        )
+    ).one_or_none()
     if row is None or not row.enabled:
         raise DomainError('UNAUTHENTICATED')
     try:

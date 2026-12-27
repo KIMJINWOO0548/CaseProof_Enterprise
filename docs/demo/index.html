@@ -9,28 +9,64 @@
     @font-face {
       font-family: SUIT;
       src: url("../../service/static/vendor/suit/SUIT-Variable.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #f2f6fa; color: #15283d; font: 550 1rem/1.6 SUIT, sans-serif; word-break: keep-all; }
-    main { width: min(100% - 40px, 960px); margin: 3vh auto; container-type: inline-size; }
-    header { display: flex; align-items: center; gap: 10px; }
-    header strong { font-size: 1.25rem; }
-    header span { margin-left: auto; color: #496075; }
-    h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 24px 0 12px; letter-spacing: -.03em; }
-    p { margin: 16px 0; max-width: 72ch; }
-    video { display: block; width: 100%; border-radius: 10px; background: #101f33; }
-    /* Keep the native controls below the stage labels. */
+    body {
+      margin: 0; background: #f4f7fa; color: #101f34; font: 550 16px/1.6 SUIT, sans-serif;
+      word-break: keep-all; overflow-wrap: anywhere;
+    }
+    main { width: min(100% - 7vw, 1312px); margin: auto; padding-bottom: 40px; }
+    header { display: flex; align-items: center; gap: 10px; min-height: 80px; border-bottom: 1px solid #bdcbd8; }
+    header strong { font-size: 23px; font-weight: 820; letter-spacing: -.03em; }
+    header span { margin-left: auto; font-size: 15px; color: #425b71; }
+    h1 { font-size: clamp(26px, 3vw, 42px); line-height: 1.28; margin: 32px 0 28px; letter-spacing: -.04em; text-wrap: balance; }
+    h1 em { font-style: normal; color: #07655e; }
+    h1 span { display: inline-block; }
+    h2 { margin: 0 0 16px; font-size: 21px; letter-spacing: -.02em; }
+    p { margin: 12px 0 0; text-wrap: pretty; }
+    article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(268px, 24%); gap: clamp(24px, 3.3vw, 48px); }
+    figure { margin: 0; min-width: 0; container-type: inline-size; }
+    figcaption { margin-top: 12px; font-size: 15px; color: #435970; }
+    video { display: block; width: 100%; border-radius: 8px; background: #101f33; }
+    /* Reserve room below the stage labels for the native playback controls. */
     @supports (width: 1cqw) {
-      video:not(:fullscreen) { object-position: center top; height: calc(52.5cqw + 56px); }
-      video.portrait:not(:fullscreen) { height: calc(166.667cqw + 56px); }
+      video:not(:fullscreen) { object-position: center top; height: calc(52.5cqw + 60px); }
+      video.portrait:not(:fullscreen) { height: calc(166.667cqw + 60px); }
     }
     .portrait { display: none; }
-    a { color: #07655e; text-underline-offset: .22em; }
-    :focus-visible { outline: 3px solid #007a6c; outline-offset: 4px; }
-    footer { display: flex; flex-wrap: wrap; gap: 8px 24px; border-top: 1px solid #cbd7e2; padding-top: 12px; }
-    footer a { padding: 8px 0; }
+    ol { margin: 0; padding: 0; list-style: none; }
+    li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; padding-block: 14px; border-top: 1px solid #c4d1dd; }
+    time { font-variant-numeric: tabular-nums; font-weight: 760; color: #07655e; }
+    li strong { display: block; font-size: 17px; margin-bottom: 4px; }
+    li p { margin: 0; color: #42576e; }
+    footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid #bdcbd8; }
+    a { display: flex; justify-content: center; align-items: center; min-height: 44pt; font-weight: 720; color: #075e57; padding: 0 16px; text-underline-offset: 4px; }
+    a[download] { background: #fff; border: 1px solid #68838a; border-radius: 5px; text-decoration: none; }
+    a:hover { background: #dcf2ee; color: #074c47; }
+    a:nth-child(3) { margin-left: auto; }
+    :focus-visible { outline: 3px solid #007568; outline-offset: 4px; }
+    @media (max-width: 1060px) {
+      main { max-width: 900px; }
+      article { display: block; }
+      section { margin-top: 28px; }
+      ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+      li:last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      footer { display: grid; grid-template-columns: 1fr 1fr; }
+      a { padding: 4px 8px; text-align: center; font-size: 15px; }
+      a:nth-child(3) { margin-left: 0; }
+      ol { grid-template-columns: 1fr; }
+      li { padding-block: 16px; }
+    }
     @media (max-width: 640px) {
-      main { width: min(100% - 32px, 416px); margin: 16px auto; }
+      main { width: min(100% - 28px, 420px); }
+      header { min-height: 64px; gap: 6px; }
+      header strong { font-size: 19px; }
+      header img { width: 23px; height: 23px; }
+      h1 { margin: 22px 0 20px; }
       .landscape { display: none; }
       .portrait { display: block; }
     }
@@ -39,16 +75,29 @@
 <body>
   <main>
     <header>
-      <img src="../../service/static/caseproof.svg" width="26" height="26" alt="">
-      <strong>CaseProof</strong><span>Stageshow · 14초</span>
+      <img src="../../service/static/caseproof.svg" width="28" height="28" alt="">
+      <strong>CaseProof</strong><span>Stageshow · 무음 14초</span>
     </header>
-    <h1>서류 제출 기한을 잘못 입력했다면?</h1>
-    <video class="landscape" controls playsinline preload="metadata" poster="wide.png"
-           aria-label="합성 사례 검토 시연, 가로 영상" aria-describedby="story" src="wide.mp4"></video>
-    <video class="portrait" controls playsinline preload="metadata" poster="compact.png"
-           aria-label="합성 사례 검토 시연, 세로 영상" aria-describedby="story" src="compact.mp4"></video>
-    <p id="story">합성 약관 H-1은 제출 기한을 <strong>12일</strong>로 정합니다. 요청자가 잘못 입력한 10일을 12일로 고쳐 전체 사례를 다시 평가합니다. 평가를 통과한 요청은 현업 검토를 기다립니다.</p>
-    <p>검토 과정을 단순화한 무음 시연입니다. 실제 앱에서 요청을 제출하거나 승인하지 않습니다.</p>
+    <h1>답변은 10일, <span>서류 제출 기한은 <em>12일</em></span></h1>
+    <article>
+      <figure>
+        <video class="landscape" controls playsinline preload="metadata" poster="wide-start.png"
+               aria-label="합성 사례 검토 시연, 가로 영상" aria-describedby="story" src="wide.mp4"></video>
+        <video class="portrait" controls playsinline preload="metadata" poster="compact-start.png"
+               aria-label="합성 사례 검토 시연, 세로 영상" aria-describedby="story" src="compact.mp4"></video>
+        <figcaption>합성 사례를 재구성한 영상입니다. 실제 웹에서는 평가를 저장하면 새 입력란에 기본값 12일이 채워집니다. 영상을 재생해도 요청이 제출되거나 승인되지는 않습니다.</figcaption>
+      </figure>
+      <section aria-labelledby="guide">
+        <h2 id="guide">장면별 해설</h2>
+        <ol id="story">
+          <li><time datetime="PT0S">00:00</time><div><strong>평가 실패</strong><p>답변이 합성 조항 H-1의 기준보다 이틀 짧습니다.</p></div></li>
+          <li><time datetime="PT3S">00:03</time><div><strong>답변을 12일로 수정</strong><p>저장된 평가 결과는 아직 10일입니다.</p></div></li>
+          <li><time datetime="PT6S">00:06</time><div><strong>전체 사례 재평가</strong><p>수정한 일수로 전체 사례를 다시 평가합니다.</p></div></li>
+          <li><time datetime="PT7S">00:07</time><div><strong>평가 통과</strong><p>두 막대가 12일로 일치해 제출할 수 있습니다.</p></div></li>
+          <li><time datetime="PT10S">00:10</time><div><strong>현업 검토 대기</strong><p>요청자가 제출했습니다. 검토자의 결정은 아직 남아 있습니다.</p></div></li>
+        </ol>
+      </section>
+    </article>
     <footer>
       <a href="wide.mp4" download>가로 MP4 저장</a>
       <a href="compact.mp4" download>세로 MP4 저장</a>

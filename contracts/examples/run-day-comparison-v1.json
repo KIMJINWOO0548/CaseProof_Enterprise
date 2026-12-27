@@ -1,0 +1,15 @@
+{
+  "schema": "evaluation_day_comparison_v1",
+  "run_id": "19fd842d-c7f7-4bda-ae3a-038fcb9e167f",
+  "recorded_revision": 2,
+  "run_input_sha256": "de3fba8e193660de13942cecfd086badba8c63f2a03008248df14c6ed3f4b6f9",
+  "cases": [
+    {
+      "case_id": "harbor-base",
+      "status": "AVAILABLE",
+      "actual_days": 0,
+      "expected_days": 12,
+      "delta_days": -12
+    }
+  ]
+}

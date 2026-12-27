@@ -1274,6 +1274,637 @@
         }
       }
     },
+    "/api/v1/changes/{change_id}/evaluation-runs/{run_id}/day-comparison": {
+      "get": {
+        "summary": "Evaluation Day Comparison",
+        "description": "Read-only evaluation_day_comparison_v1 for an authorized saved run. AVAILABLE is limited to recorded public synthetic workspace cases. NOT_RECORDED and INCONCLUSIVE leave all three numbers null. delta_days is actual_days minus expected_days. No query parameters.",
+        "operationId": "evaluation_day_comparison_api_v1_changes__change_id__evaluation_runs__run_id__day_comparison_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Id"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved day comparison for the selected run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "schema": {
+                          "const": "evaluation_day_comparison_v1",
+                          "title": "Schema",
+                          "type": "string"
+                        },
+                        "run_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Run Id",
+                          "type": "string"
+                        },
+                        "recorded_revision": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "title": "Recorded Revision",
+                          "type": "integer"
+                        },
+                        "run_input_sha256": {
+                          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])",
+                          "title": "Run Input Sha256",
+                          "type": "string"
+                        },
+                        "cases": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "case_id": {
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$(?![\\s\\S])",
+                                    "title": "Case Id",
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "const": "AVAILABLE",
+                                    "title": "Status",
+                                    "type": "string"
+                                  },
+                                  "actual_days": {
+                                    "maximum": 9999,
+                                    "minimum": 0,
+                                    "title": "Actual Days",
+                                    "type": "integer"
+                                  },
+                                  "expected_days": {
+                                    "maximum": 9999,
+                                    "minimum": 0,
+                                    "title": "Expected Days",
+                                    "type": "integer"
+                                  },
+                                  "delta_days": {
+                                    "maximum": 9999,
+                                    "minimum": -9999,
+                                    "title": "Delta Days",
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "case_id",
+                                  "status",
+                                  "actual_days",
+                                  "expected_days",
+                                  "delta_days"
+                                ],
+                                "title": "_MeasuredCase",
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "case_id": {
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$(?![\\s\\S])",
+                                    "title": "Case Id",
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "NOT_RECORDED",
+                                      "INCONCLUSIVE"
+                                    ],
+                                    "title": "Status",
+                                    "type": "string"
+                                  },
+                                  "actual_days": {
+                                    "title": "Actual Days",
+                                    "type": "null"
+                                  },
+                                  "expected_days": {
+                                    "title": "Expected Days",
+                                    "type": "null"
+                                  },
+                                  "delta_days": {
+                                    "title": "Delta Days",
+                                    "type": "null"
+                                  }
+                                },
+                                "required": [
+                                  "case_id",
+                                  "status",
+                                  "actual_days",
+                                  "expected_days",
+                                  "delta_days"
+                                ],
+                                "title": "_UnmeasuredCase",
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "minItems": 1,
+                          "title": "Cases",
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "schema",
+                        "run_id",
+                        "recorded_revision",
+                        "run_input_sha256",
+                        "cases"
+                      ],
+                      "title": "_DayComparison",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "title": "DayComparisonResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No active workspace role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Change or run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Inconsistent or unverified history or saved report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid change ID, run ID or query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "title": "Code",
+                          "type": "string"
+                        },
+                        "message": {
+                          "title": "Message",
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "title": "Retryable",
+                          "type": "boolean"
+                        },
+                        "request_id": {
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$(?![\\s\\S])",
+                          "title": "Request Id",
+                          "type": "string"
+                        },
+                        "details": {
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ]
+                          },
+                          "title": "Details",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "retryable",
+                        "request_id",
+                        "details"
+                      ],
+                      "title": "_ReadError",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "title": "ReadErrorResponse",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/changes/{change_id}/evaluation-runs/compare": {
       "get": {
         "summary": "Evaluation Comparison",

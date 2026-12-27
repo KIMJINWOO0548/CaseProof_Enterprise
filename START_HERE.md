@@ -29,11 +29,19 @@ $env:CASEPROOF_DEMO_MODE = '1'
 
 `http://127.0.0.1:8766/v1`을 엽니다. 명령이 만든 새 임시 프로필의 경로가 표시됩니다. 역할별 토큰은 Git에서 제외된 `profile.json`에서 직접 확인하고 공개하지 않습니다. 앱은 토큰을 브라우저 메모리에만 보관합니다. DB 초기화·seed는 명시적 준비 단계에서만 실행되며 앱 시작 때 자동 수행하지 않습니다.
 
-같은 버전의 기존 합성 프로필을 재개하려면 `--profile <profile.json 경로>`를 사용합니다. **dev6 이전 실행은 그대로 보존하세요.** dev6의 새 실행은 전체 설정을 묶는 `evaluation_run_v2`를 기록합니다. 기존 `evaluation_run_v1`은 자동 변환하지 않으며 `LEGACY_UNVERIFIED`로 표시하고 평가·승인 동작을 제공하지 않습니다. 새 실행을 하려면 `--profile` 없이 새 임시 프로필을 준비합니다. 정확한 경계와 과거 요청 replay는 [실행 설정 계약](docs/EXECUTION_CONFIG.md)에 설명되어 있습니다.
+같은 버전의 기존 합성 프로필을 재개하려면 `--profile "profile.json 파일 경로"`를 사용합니다. **dev6 이전 실행은 그대로 보존하세요.** dev6의 새 실행은 전체 설정을 묶는 `evaluation_run_v2`를 기록합니다. 기존 `evaluation_run_v1`은 자동 변환하지 않습니다.
+
+웹 작업함에 **기록 무결성 오류**가 보이면 요청을 열고 상세 안내를 확인하세요. **이전 실행 형식의 기록입니다**라는 안내가 나온 경우 상세 API의 상태는 `LEGACY_UNVERIFIED`입니다. 이 기록에서는 평가·승인을 할 수 없습니다. 새 실행을 하려면 `--profile` 없이 새 임시 프로필을 준비합니다. [실행 설정 계약과 과거 요청 재전송](docs/EXECUTION_CONFIG.md)
 
 이 Windows 호스트의 초기 `WinError 10014`를 재현해 실행기가 loopback listener를 먼저 준비하도록 보강했습니다. Windows의 해당 소켓 초기화만 최대 128회·20ms 간격으로 재시도하며 다른 오류와 HTTP 요청은 반복하지 않습니다. 실제 CLI 인증·UI·DB 보존 검사와 새 V2 복구 훈련을 실행했습니다. socketpair 초기화용 `scripts.windows_checks`와 listener 초기화의 범위는 [검증 기록](docs/VALIDATION.md)에서 구분합니다.
 
 다른 플랫폼의 실행과 baseline 데모는 [README](README.md), v1 역할별 흐름은 [작업공간 안내](docs/G4_WORKSPACE.md)를 따릅니다. 운영 DB·실고객 자료·외부 모델 키는 필요하지 않습니다.
+
+## 첫 평가에서 확인할 것
+
+서버 없이 먼저 보려면 저장소를 내려받아 [14초 시연](docs/demo/index.html)을 엽니다. 직접 실행할 때는 별도 `/v1` 작업공간에서 요청자 역할로 Harbor 초안을 만들고 답변을 10일로 평가합니다. **근거 보기**에서 조항 H-1의 12일과 대조하세요.
+
+다시 12일로 평가한 뒤 **평가 이력 조회**에서 두 실행을 비교할 수 있습니다. **현업 검토 제출**은 통과한 기록을 다음 역할에 넘깁니다. 파일로 연습하려면 [합성 CSV 안내](docs/CSV_PREVIEW.md)를 따르세요.
 
 ## 검증과 후속 개발
 

@@ -7,7 +7,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using Microsoft.Win32;
 
 namespace CaseProof.Desktop;
 
@@ -16,33 +15,25 @@ public partial class MainWindow : Window
     private sealed record ChangeRow(string Id, string Title, string Status, string StatusCode, string Revision, string Pack);
     private sealed record ReviewField(string Item, string Value);
     private sealed record CaseRow(string Id, string OutcomeCode, string Outcome, string Source, string BasisDate,
-        JsonElement Data, JsonElement Coverage);
+        JsonElement Data, JsonElement Coverage, CaseFinding Finding);
     private sealed record HistoryRow(string Revision, string Action, string Actor, string Time, string Reason);
-    private sealed record RunChoice(string Id, string Label);
-    private sealed record RunComparison(RunChoice Baseline, RunChoice Candidate)
-    {
-        public string Labels => $"기준  {Baseline.Label}\n대상  {Candidate.Label}";
-        public string References => $"기준 평가 실행  {Baseline.Id}\n대상 평가 실행  {Candidate.Id}";
-    }
-    private sealed record RunDiffRow(string Id, string Baseline, string Candidate, string Changes)
-    {
-        public string Pair => $"기준  {Baseline}\n대상  {Candidate}";
-    }
-
     private readonly CancellationTokenSource closing = new();
     private WorkspaceClient? client;
+    private RequestIntent? displayedRecovery;
     private List<ChangeRow> queue = [];
     private JsonElement selected;
     private JsonElement review;
     private JsonElement execution;
     private RunComparison? storedComparison;
-    private Dictionary<string, JsonElement> caseCoverage = new(StringComparer.Ordinal);
     private List<CaseRow> caseRows = [];
-    private string coverageNotice = "";
     private int generation;
     private bool updatingQueue;
     private bool updatingCases;
     private bool showingCaseEvidence;
+    private enum DraftNotice { None, UnrecordedCsv, RefreshRequired }
+    private DraftNotice draftNotice;
+    private EvaluationInputs? registeredInputs;
+    private bool MaySubmit => draftNotice == DraftNotice.None && !comparing && Allow("submit");
     private bool busy;
     private bool reading;
     private bool queueOpen = true;
@@ -90,17 +81,28 @@ public partial class MainWindow : Window
         RefreshButton.Click += async (_, _) => await RefreshAsync();
         NewChangeButton.Click += async (_, _) => await CreateChangeAsync();
         CorrectButton.Click += async (_, _) => await CreateChangeAsync(true);
+        OpenOriginalButton.Click += async (_, _) => await OpenLinkedRequestAsync(OriginalId);
+        OpenCorrectionButton.Click += async (_, _) => await OpenLinkedRequestAsync(visitedCorrections.GetValueOrDefault(ChangeId, ""));
+        RevealQueueSelectionButton.Click += (_, _) => RevealQueueSelection();
         EvaluateButton.Click += async (_, _) => await EvaluateAsync();
         PreviewCsvButton.Click += async (_, _) => await PreviewCsvAsync();
+        ExportCsvButton.Click += (_, _) => ExportCsv();
         SubmitButton.Click += async (_, _) =>
         {
-            if (Allow("submit")) await MutateAsync(ChangePath + "/submit", JsonSerializer.SerializeToElement(new { }), Revision);
+            if (MaySubmit) await MutateAsync(ChangePath + "/submit", JsonSerializer.SerializeToElement(new { }), Revision);
         };
         ApproveButton.Click += async (_, _) => await DecideAsync(true);
         RejectButton.Click += async (_, _) => await DecideAsync(false);
         EvidenceButton.Click += async (_, _) => await ShowEvidenceAsync();
         CompareRunsButton.Click += async (_, _) => await CompareRunsAsync();
         OpenRunComparisonButton.Click += async (_, _) => await CompareRunsAsync();
+        RunDiffFilter.SelectionChanged += (_, _) => FilterComparison();
+        RunDiffGrid.SelectionChanged += (_, _) =>
+        {
+            if (filteringComparison || storedComparison is not { } comparison || !ComparisonTab.IsSelected) return;
+            RenderComparisonProof(comparison);
+            OpenProof();
+        };
         CopyReferenceButton.Click += (_, _) =>
         {
             if (!HasSelection) return;
@@ -134,6 +136,7 @@ public partial class MainWindow : Window
         ReviewTabs.SelectionChanged += (_, change) =>
         {
             if (!ReferenceEquals(change.Source, ReviewTabs)) return;
+            if (!ComparisonTab.IsSelected) ClearComparedDays();
             if (OverviewTab.IsSelected && HasSelection)
             {
                 ClearChange();
@@ -148,18 +151,23 @@ public partial class MainWindow : Window
         };
 
         Columns(ComparisonGrid, ("확인 항목", nameof(ReviewField.Item), 1), ("값 / 고정 참조", nameof(ReviewField.Value), 3));
-        Columns(EvaluationGrid, ("판정", nameof(CaseRow.Outcome), 0.8), ("검증 사례", nameof(CaseRow.Id), 2),
-            ("조항 · 버전", nameof(CaseRow.Source), 1.15), ("업무 기준일", nameof(CaseRow.BasisDate), 1.05));
+        Columns(EvaluationGrid, ("판정", nameof(CaseRow.Outcome), 0.75), ("검증 사례", nameof(CaseRow.Id), 2.2),
+            ("조항 · 버전", nameof(CaseRow.Source), 1.15), ("업무 기준일", nameof(CaseRow.BasisDate), 1.15),
+            ("일수 차이", "Finding.Difference", 0.9));
         if (TryFindResource("CaseOutcomeText") is Style outcomeStyle && EvaluationGrid.Columns[0] is DataGridTextColumn outcomeColumn)
             outcomeColumn.ElementStyle = outcomeStyle;
-        if (TryFindResource("TrailingGridText") is Style dateStyle && EvaluationGrid.Columns[3] is DataGridTextColumn dateColumn)
-            dateColumn.ElementStyle = dateStyle;
+        if (TryFindResource("TrailingGridText") is Style numericStyle)
+            foreach (var column in EvaluationGrid.Columns.Skip(3).OfType<DataGridTextColumn>())
+                column.ElementStyle = numericStyle;
         Columns(RunDiffGrid, ("검증 사례", nameof(RunDiffRow.Id), 1.7), ("기준 판정", nameof(RunDiffRow.Baseline), 1),
             ("대상 판정", nameof(RunDiffRow.Candidate), 1), ("변경 항목", nameof(RunDiffRow.Changes), 2),
             ("기준 · 대상", nameof(RunDiffRow.Pair), 1.25));
         RunDiffGrid.Columns[4].DisplayIndex = 3;
+        if (TryFindResource("ComparedOutcome") is Style comparedOutcome)
+            foreach (var column in RunDiffGrid.Columns.Skip(1).Take(2).OfType<DataGridTextColumn>())
+                column.ElementStyle = comparedOutcome;
         Columns(HistoryGrid, ("개정", nameof(HistoryRow.Revision), 0.6), ("결정", nameof(HistoryRow.Action), 1),
-            ("담당자", nameof(HistoryRow.Actor), 0.8), ("기록 시각", nameof(HistoryRow.Time), 1.4), ("사유", nameof(HistoryRow.Reason), 2));
+            ("담당자", nameof(HistoryRow.Actor), 0.8), ("기록 시각", nameof(HistoryRow.Time), 1.6), ("사유", nameof(HistoryRow.Reason), 2));
         ApplyPaneLayout();
         UpdateControls();
     }
@@ -168,8 +176,13 @@ public partial class MainWindow : Window
     {
         grid.AutoGenerateColumns = false;
         grid.Columns.Clear();
+        var text = (Style)grid.FindResource("TableText");
         foreach (var (title, path, weight) in columns)
-            grid.Columns.Add(new DataGridTextColumn { Header = title, Binding = new Binding(path), Width = new DataGridLength(weight, DataGridLengthUnitType.Star), MinWidth = 65 });
+            grid.Columns.Add(new DataGridTextColumn
+            {
+                Header = title, Binding = new Binding(path), ElementStyle = text,
+                Width = new DataGridLength(weight, DataGridLengthUnitType.Star), MinWidth = 65
+            });
     }
 
     private async Task ConnectAsync()
@@ -208,6 +221,7 @@ public partial class MainWindow : Window
         reading = false;
         client?.Dispose();
         client = null;
+        visitedCorrections.Clear();
         queue.Clear();
         StageRows.ItemsSource = null;
         QueueTotal.Text = WaitingCount.Text = "";
@@ -253,14 +267,23 @@ public partial class MainWindow : Window
         "RELEASE_GATE_BLOCKED" or "GATE_BLOCKED" => "전체 평가가 승인 기준을 충족하지 못했습니다.",
         "EVALUATION_INCOMPLETE" => "미확정 사례와 누락된 입력을 확인한 뒤 전체 사례를 평가하세요.",
         "SOURCE_NOT_ELIGIBLE" => "현재 출처가 적격하지 않습니다. 선택한 조항과 출처 상태를 확인하세요.",
+        "AUDIT_INTEGRITY_FAILURE" => "감사 기록의 무결성을 확인하지 못해 요청을 닫았습니다. 원본 기록을 확인하세요.",
+        "EVIDENCE_RECORD_TAMPERED" or "EVALUATION_RECORD_TAMPERED" => "평가 근거의 무결성을 확인하지 못해 요청을 닫았습니다. 원본 기록을 확인하세요.",
         "INVALID_STATUS" => "현재 검토 단계에서는 이 작업을 할 수 없습니다.",
-        "APPROVED_RULE_SELECTED" => "평가 당시 적격한 조항입니다.",
+        "ADAPTER_TIMEOUT" => "평가 응답이 제한 시간 안에 도착하지 않았습니다.",
+        "ADAPTER_ERROR" => "평가 결과를 읽을 수 없어 일수를 비교하지 못했습니다.",
+        "SNAPSHOT_MISMATCH" => "평가에 사용한 출처와 조항의 기준이 다릅니다.",
+        "SOURCE_UNRESOLVED" => "평가에 적용할 출처를 확정하지 못했습니다.",
+        "SOURCE_NOT_APPROVED" => "평가 당시 승인된 출처를 확인할 수 없습니다.",
+        "CONTRADICTING_CONTEXT" => "사례의 적용 조건이 서로 맞지 않습니다.",
+        "RIDER_POLICY_UNRESOLVED" or "UNKNOWN_RIDER" => "특약에 적용할 규칙을 확인할 수 없습니다.",
+        "PACK_UNAVAILABLE" or "INVALID_PACK" => "적용할 규칙 팩을 확인할 수 없습니다.",
         "MISSING_REQUIRED_DATE" => "필수 기준일이 없어 적용 조항을 확정하지 못했습니다.",
         "UNKNOWN_RIDER_CONTEXT" or "MISSING_RIDER_CONTEXT" => "특약 적용 사실을 확인해야 판정을 내릴 수 있습니다.",
         "NO_APPLICABLE_APPROVED_RULE" => "주어진 기준일에 적용할 승인 조항이 없습니다.",
         "POLICY_CONFLICT" => "적용할 조항을 하나로 확정하지 못했습니다. 규칙과 우선순위를 확인하세요.",
         "FORBIDDEN" => "현재 계정에 이 단계의 조작 권한이 없습니다.",
-        "REQUEST_CONTEXT_CHANGED" => "요청을 보낸 원래 서버 작업공간에서 복구하세요.",
+        "REQUEST_CONTEXT_CHANGED" => "서버 작업공간이 바뀌어 중단했습니다. 원래 작업공간에 다시 연결하세요.",
         "NOT_FOUND" => "요청을 찾을 수 없습니다. 목록을 확인하거나 최신 CaseProof 서버에 연결하세요.",
         _ => fallback
     };
@@ -302,38 +325,58 @@ public partial class MainWindow : Window
         QueueList.IsEnabled = !busy;
         var pending = false;
         var sameContext = false;
+        var pendingSummary = "";
+        displayedRecovery = null;
         var storageAvailable = true;
         if (client is not null)
         {
-            try { (pending, sameContext) = client.Pending(); }
+            try { (pending, sameContext, displayedRecovery, pendingSummary) = client.Pending(); }
             catch (IOException error) { storageAvailable = false; StatusText.Text = error.Message; }
         }
         RecoveryButton.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
-        RecoveryButton.IsEnabled = !busy && !reading && pending && sameContext && client?.CanWrite == true;
-        RecoveryButton.ToolTip = pending && !sameContext ? "원래 요청을 보낸 서버 작업공간에 다시 연결하세요." : "서버에 저장된 원래 요청부터 확인합니다.";
+        RecoveryButton.IsEnabled = !busy && !reading && displayedRecovery is not null;
+        RecoveryButton.ToolTip = pending && !sameContext ? "원래 요청을 보낸 서버 작업공간에 다시 연결하세요."
+            : displayedRecovery is null ? pendingSummary : "서버에 저장된 원래 요청부터 확인합니다. 저장 기록이 없으면 같은 요청을 다시 보냅니다.";
         var canWrite = client?.CanWrite == true && !busy && !reading && !pending && storageAvailable;
         NewChangeButton.Visibility = client?.HasRole("ANALYST") == true ? Visibility.Visible : Visibility.Collapsed;
         NewChangeButton.IsEnabled = canWrite;
         CorrectButton.Visibility = Phase == "REJECTED" && client?.HasRole("ANALYST") == true ? Visibility.Visible : Visibility.Collapsed;
         CorrectButton.IsEnabled = canWrite;
+        OpenOriginalButton.IsEnabled = OpenCorrectionButton.IsEnabled = RevealQueueSelectionButton.IsEnabled = !busy && !reading;
         var editable = Phase == "DRAFT" && client?.HasRole("ANALYST") == true;
+        var canEvaluate = editable && Allow("evaluate");
+        var missingInputs = canEvaluate && registeredInputs is null;
         EvaluateButton.Visibility = PreviewCsvButton.Visibility = SubmitButton.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
-        EvaluateButton.IsEnabled = PreviewCsvButton.IsEnabled = canWrite && Allow("evaluate");
-        SubmitButton.IsEnabled = canWrite && Allow("submit");
+        EvaluateButton.IsEnabled = PreviewCsvButton.IsEnabled = canWrite && !comparing && canEvaluate
+            && draftNotice != DraftNotice.RefreshRequired && registeredInputs is not null;
+        ExportCsvButton.Visibility = canEvaluate && registeredInputs is not null ? Visibility.Visible : Visibility.Collapsed;
+        ExportCsvButton.IsEnabled = PreviewCsvButton.IsEnabled;
+        SubmitButton.IsEnabled = canWrite && MaySubmit;
         ApproveButton.Visibility = RejectButton.Visibility = IsReviewStage ? Visibility.Visible : Visibility.Collapsed;
         ApproveButton.IsEnabled = canWrite && IsReviewStage && Allow(DecisionAction(true));
         RejectButton.IsEnabled = canWrite && IsReviewStage && Allow(DecisionAction(false));
         ApproveButton.Content = Phase == "PENDING_RELEASE" ? "데모 승인 기록" : "현업 검토 기록";
-        EvidenceButton.IsEnabled = CompareRunsButton.IsEnabled = OpenRunComparisonButton.IsEnabled = HasSelection && !reading && !busy;
+        EvidenceButton.IsEnabled = HasSelection && !reading && !busy;
+        CompareRunsButton.IsEnabled = OpenRunComparisonButton.IsEnabled = EvidenceButton.IsEnabled && !comparing;
         CompareRunsButton.Visibility = CopyReferenceButton.Visibility = HasSelection ? Visibility.Visible : Visibility.Collapsed;
         UpdateCaseNavigation();
         if (pending && !sameContext) DecisionStatus.Text = "복원본에서는 기존 요청을 다시 보내지 않습니다. 원래 작업공간으로 돌아가세요.";
-        else if (pending) DecisionStatus.Text = "저장 결과 확인 대기 · 원래 요청 복구를 이용하세요.";
+        else if (pending) DecisionStatus.Text = displayedRecovery is null ? pendingSummary : $"복구 대상 · {pendingSummary}";
         else if (client is not null && !client.CanWrite) DecisionStatus.Text = "읽기 전용 · 이 서버의 요청 복구 컨텍스트를 확인하지 못했습니다.";
         else if (reading) DecisionStatus.Text = "현재 개정과 승인 조건을 확인하고 있습니다…";
         else if (!HasSelection) DecisionStatus.Text = "작업함에서 변경 요청을 선택하세요.";
+        else if (draftNotice == DraftNotice.RefreshRequired)
+            DecisionStatus.Text = "저장된 평가가 바뀌었습니다. 새로고침(F5) 후 최신 결과를 확인하세요.";
+        else if (draftNotice == DraftNotice.UnrecordedCsv)
+            DecisionStatus.Text = "CSV 미반영 · 다시 평가하거나 새로고침(F5) 후 저장본을 확인하세요.";
+        else if (comparing && Phase == "DRAFT")
+            DecisionStatus.Text = "최신 평가 이력을 확인하고 있습니다…";
+        else if (missingInputs)
+            DecisionStatus.Text = EvaluationInputs.Unavailable;
         else if (IsReviewStage && !Allow(DecisionAction(true)))
             DecisionStatus.Text = Explain(review.Field("actions").Field(DecisionAction(true)).Text("reason"));
+        else if (Phase == "DRAFT" && RunId.Length == 0 && Allow("evaluate"))
+            DecisionStatus.Text = "전체 사례를 평가한 뒤 현업 검토를 요청할 수 있습니다.";
         else if (Phase == "DRAFT" && !Allow("submit"))
             DecisionStatus.Text = Explain(review.Field("actions").Field("submit").Text("reason"), "전체 평가 결과를 확인한 후 현업 검토로 보내세요.");
         else DecisionStatus.Text = Phase switch
@@ -341,10 +384,11 @@ public partial class MainWindow : Window
             "APPROVED_FOR_DEMO" => "결정 당시 평가와 출처를 근거에서 확인하세요.",
             "PENDING_DOMAIN_REVIEW" => "현업 검토를 기록할 수 있습니다.",
             "PENDING_RELEASE" => "최종 승인을 기록할 수 있습니다.",
+            "REJECTED" => "반려 기록은 원본에 보존됩니다.",
             "DRAFT" => "검토를 요청할 수 있습니다.",
             _ => "이 요청의 결정 이력을 확인하세요."
         };
-        DecisionBar.Tag = pending || IsReviewStage && !Allow(DecisionAction(true)) ? "hold" : "normal";
+        DecisionBar.Tag = pending || missingInputs || draftNotice != DraftNotice.None || IsReviewStage && !Allow(DecisionAction(true)) ? "hold" : "normal";
     }
 
     private void FilterQueue()
@@ -364,6 +408,8 @@ public partial class MainWindow : Window
     private void SyncQueueSelection()
     {
         var item = QueueList.Items.OfType<ChangeRow>().FirstOrDefault(row => row.Id == ChangeId);
+        RevealQueueSelectionButton.Visibility = HasSelection && item is null && queue.Any(row => row.Id == ChangeId)
+            ? Visibility.Visible : Visibility.Collapsed;
         if (Equals(QueueList.SelectedItem, item)) return;
         updatingQueue = true;
         QueueList.SelectedItem = item;
@@ -378,7 +424,10 @@ public partial class MainWindow : Window
         try
         {
             await RefreshCoreAsync();
-            if (previous.Length != 0 && queue.Any(row => row.Id == previous)) await LoadChangeAsync(previous);
+            if (previous.Length != 0 && queue.Any(row => row.Id == previous))
+            {
+                if (!await LoadChangeAsync(previous)) return;
+            }
             else if (previous.Length != 0) ClearChange();
             StatusText.Text = "최신 요청 목록을 확인했습니다.";
         }
@@ -412,14 +461,20 @@ public partial class MainWindow : Window
     private void ClearChange()
     {
         selected = review = execution = default;
-        storedComparison = null;
-        caseCoverage.Clear();
+        draftNotice = DraftNotice.None;
+        registeredInputs = null;
+        ClearComparison();
+        coverage = new([]);
+        days = new([]);
         caseRows.Clear();
-        coverageNotice = "";
+        FindingPanel.Content = null;
+        EmptyCases.Visibility = Visibility.Collapsed;
         showingCaseEvidence = false;
         ChangeTitle.Text = "변경 요청 현황";
         ChangeMeta.Text = reading ? "" : "단계를 선택하면 작업함에 해당 요청만 표시됩니다.";
         ChangeMeta.ToolTip = null;
+        RevealQueueSelectionButton.Visibility = Visibility.Collapsed;
+        RenderCorrectionLinks();
         StageText.Text = "";
         StatusBadge.Tag = "neutral";
         ReviewSignal.Text = "";
@@ -428,9 +483,6 @@ public partial class MainWindow : Window
         ComparisonGrid.ItemsSource = EvaluationGrid.ItemsSource = HistoryGrid.ItemsSource = null;
         EvaluationGrid.Tag = "";
         CaseFilterSummary.Text = "";
-        RunDiffGrid.ItemsSource = null;
-        RunDiffSummary.Text = "";
-        RunDiffPanel.Visibility = Visibility.Collapsed;
         ProofTitle.Text = "검토 근거";
         ProofStatus.Text = "선택한 요청의 근거가 표시됩니다.";
         ProofContent.Text = "";
@@ -439,12 +491,13 @@ public partial class MainWindow : Window
         UpdateControls();
     }
 
-    private async Task LoadChangeAsync(string id)
+    private async Task<bool> LoadChangeAsync(string id, bool inspectingEvidence = false)
     {
-        if (client is null || !Guid.TryParseExact(id, "D", out _)) return;
+        if (client is null || !Guid.TryParseExact(id, "D", out _)) return false;
         var session = client;
         var request = ++generation;
         var previouslySelected = ChangeId;
+        var keepCsvNotice = inspectingEvidence && id == previouslySelected && draftNotice == DraftNotice.UnrecordedCsv;
         var previousRun = RunId;
         var previousCase = (EvaluationGrid.SelectedItem as CaseRow)?.Id;
         reading = true;
@@ -459,52 +512,69 @@ public partial class MainWindow : Window
                 var reviewTask = session.GetAsync(path + "/review", closing.Token);
                 var snapshotTask = session.GetAsync(path, closing.Token);
                 await Task.WhenAll(reviewTask, snapshotTask);
-                if (request != generation || session != client) return;
+                if (request != generation || session != client) return false;
                 var snapshot = snapshotTask.Result.Field("snapshot");
                 var currentReview = reviewTask.Result;
                 if (snapshotTask.Result.Text("historical_integrity") != "VALID" || currentReview.Text("historical_integrity") != "VALID")
                 {
                     ChangeTitle.Text = "안전하게 확인할 수 없는 기록입니다.";
                     ChangeMeta.Text = ResultName(currentReview.Text("historical_integrity", snapshotTask.Result.Text("historical_integrity")));
-                    return;
+                    StatusText.Text = "요청의 무결성을 확인하지 못했습니다.";
+                    return false;
                 }
                 if (snapshot.Text("change_id") != id || currentReview.Text("change_id") != id || snapshot.Number("revision") != currentReview.Number("revision"))
                     continue;
                 var currentExecution = snapshotTask.Result.Field("latest_run");
-                var run = currentExecution.Text("id", currentReview.Field("evaluation").Text("run_id"));
-                var coverage = await ReadCaseCoverageAsync(session, path, run);
-                if (request != generation || session != client || closing.IsCancellationRequested) return;
+                if (!StoredEvaluation.MatchesReview(snapshot, currentReview, currentExecution))
+                    throw new InvalidDataException("저장된 평가와 검토 기록이 일치하지 않습니다. 새로고침하세요.");
+                var run = currentExecution.Text("id");
+                var runPath = $"{path}/evaluation-runs/{run}";
+                var clauseTask = ReadCaseEvidenceAsync(session, runPath + "/coverage", currentExecution, "조항 근거", StoredEvaluation.MatchCoverage);
+                var dayTask = ReadCaseEvidenceAsync(session, runPath + "/day-comparison", currentExecution, "일수 비교",
+                    (saved, report) => StoredEvaluation.MatchDays(saved, report));
+                await Task.WhenAll(clauseTask, dayTask);
+                if (request != generation || session != client || closing.IsCancellationRequested) return false;
                 selected = snapshot;
+                if (keepCsvNotice && Phase == "DRAFT") draftNotice = DraftNotice.UnrecordedCsv;
                 review = currentReview;
                 execution = currentExecution;
-                caseCoverage = coverage.Cases;
-                coverageNotice = coverage.Notice;
+                coverage = clauseTask.Result;
+                days = dayTask.Result;
                 if (id != previouslySelected) ReviewTabs.SelectedItem = EvaluationTab;
-                RenderChange(run == previousRun && Phase != "APPROVED_FOR_DEMO" ? previousCase : null);
+                RenderChange(run == previousRun && Phase is not ("APPROVED_FOR_DEMO" or "REJECTED") ? previousCase : null);
                 StatusText.Text = "현재 개정의 승인 조건을 확인했습니다.";
-                return;
+                return true;
             }
             throw new InvalidDataException("조회 중 요청의 개정이 바뀌었습니다. 목록에서 다시 선택하세요.");
         }
         catch (Exception error)
         {
-            if (request != generation || session != client) return;
+            if (request != generation || session != client) return false;
             ClearChange();
             if (error is WorkspaceException { Code: "INVALID_RESPONSE" })
                 StatusText.Text = "Windows 검토를 지원하는 최신 CaseProof 서버인지 확인하세요.";
             else ShowError(error);
+            return false;
         }
         finally { if (request == generation) { reading = false; UpdateControls(); } }
     }
 
     private void RenderChange(string? previousCase)
     {
+        registeredInputs = client is null ? null : EvaluationInputs.For(selected, client.Catalog);
         var evaluation = review.Field("evaluation");
         ChangeTitle.Text = selected.Text("title");
         ChangeMeta.Text = $"요청 {ShortId(ChangeId)}   ·   개정 {Revision}   ·   평가 {(RunId.Length == 0 ? "미실행" : ShortId(RunId))}";
         ChangeMeta.ToolTip = $"요청 ID  {ChangeId}\n평가 실행  {(RunId.Length == 0 ? "미실행" : RunId)}";
         StageText.Text = PhaseName(Phase);
+        RenderCorrectionLinks();
         var cases = execution.Field("case_results").Items().ToList();
+        EmptyCases.Visibility = cases.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyCasesHint.Text = Allow("evaluate")
+            ? registeredInputs is null ? EvaluationInputs.Unavailable
+                : OriginalId.Length > 0 ? "원본의 반려 사유를 확인하고 전체 사례 평가에서 수정한 답변을 입력하세요."
+                : "전체 사례 평가에서 답변 일수를 입력하거나 합성 CSV를 점검하세요."
+            : "요청자가 평가를 실행하면 사례별 판정과 적용 조항을 확인할 수 있습니다.";
         var passed = cases.Count(item => item.Text("verdict") == "PASS");
         var failed = cases.Count(item => item.Text("verdict") == "FAIL");
         var unresolved = cases.Count - passed - failed;
@@ -543,6 +613,7 @@ public partial class MainWindow : Window
 
     private void SetProofAudit(string? data)
     {
+        ProofTextScroll.ScrollToTop();
         ProofAuditExpander.IsExpanded = false;
         ProofAuditContent.Text = data ?? "";
         ProofAuditExpander.Visibility = string.IsNullOrWhiteSpace(data) ? Visibility.Collapsed : Visibility.Visible;
@@ -560,13 +631,23 @@ public partial class MainWindow : Window
             .AppendLine($"출처 묶음  {selected.Text("source_bundle_id")}")
             .AppendLine($"평가 모음  {selected.Text("suite_version_id")}");
         output.AppendLine($"현재 개정  {Revision}");
+        if (OriginalId.Length > 0)
+        {
+            output.AppendLine($"반려 원본  {ShortId(OriginalId)}");
+            audit.AppendLine($"반려 원본  {OriginalId}");
+        }
         output.AppendLine($"외부 앵커  {ResultName(review.Text("external_anchor"))}");
         if (RunId.Length > 0)
         {
             output.AppendLine($"현재 평가 실행  {ShortId(RunId)}");
             audit.AppendLine($"현재 평가 실행  {RunId}");
         }
-        if (seal.ValueKind == JsonValueKind.Object)
+        if (Phase == "REJECTED")
+        {
+            ProofTitle.Text = "반려 기록";
+            output.Insert(0, RejectionContext() + Environment.NewLine + Environment.NewLine);
+        }
+        else if (seal.ValueKind == JsonValueKind.Object)
         {
             output.AppendLine().AppendLine($"승인 당시 개정  {seal.Number("approved_revision")}")
                 .AppendLine($"검토 대상 개정  {seal.Number("preapproval_revision")}")
@@ -585,7 +666,7 @@ public partial class MainWindow : Window
         {
             foreach (var reason in review.Field("evaluation").Field("gate_reasons").Items())
                 output.AppendLine(Explain(reason.Value(), reason.Value()));
-            output.AppendLine("평가 사례를 선택하면 해당 규칙과 출처를 엽니다.");
+            if (RunId.Length > 0) output.AppendLine("사례를 선택하면 적용 규칙과 출처를 확인할 수 있습니다.");
         }
         ProofContent.Text = output.ToString().TrimEnd();
         SetProofAudit(audit.ToString().TrimEnd());
@@ -596,7 +677,7 @@ public partial class MainWindow : Window
     {
         if (client is null || !HasSelection) return;
         var id = ChangeId;
-        await LoadChangeAsync(id);
+        await LoadChangeAsync(id, inspectingEvidence: true);
         if (ChangeId == id)
         {
             ClearCaseEvidenceSelection();
@@ -615,88 +696,23 @@ public partial class MainWindow : Window
         UpdateCaseNavigation();
     }
 
-    private void RenderComparisonProof(RunComparison comparison)
-    {
-        showingCaseEvidence = false;
-        EvaluationGrid.Tag = "";
-        ProofTitle.Text = "비교 실행 참조";
-        ProofStatus.Text = "두 평가의 판정은 실행 비교에서 확인할 수 있습니다.";
-        ProofContent.Text = comparison.Labels;
-        SetProofAudit(comparison.References);
-        ApplyPaneLayout();
-    }
-
-    private async Task CompareRunsAsync()
-    {
-        if (busy || client is null || !HasSelection) return;
-        var selection = generation;
-        var session = client;
-        var path = ChangePath;
-        try
-        {
-            var history = await session.GetAsync(path + "/evaluation-runs", closing.Token);
-            if (selection != generation || client != session) return;
-            var choices = history.Field("runs").Items().Select(run => new RunChoice(run.Text("id"),
-                $"개정 {run.Number("recorded_revision")}  ·  {ResultName(run.Text("gate_summary"))}  ·  {ShortId(run.Text("id"))}")).ToList();
-            if (choices.Count < 2) { StatusText.Text = "저장 평가 비교에는 실행 두 건이 필요합니다."; return; }
-            var baseline = new ComboBox { ItemsSource = choices, DisplayMemberPath = nameof(RunChoice.Label), SelectedIndex = 1 };
-            var candidate = new ComboBox { ItemsSource = choices, DisplayMemberPath = nameof(RunChoice.Label), SelectedIndex = 0 };
-            if (!Prompt("저장 평가 비교", "기존 실행 두 건의 판정과 근거 변경을 확인합니다.", "비교 열기", "CompareRunsConfirmButton",
-                [("기준 평가", baseline), ("비교 평가", candidate)], () => baseline.SelectedIndex != candidate.SelectedIndex ? null : "서로 다른 실행을 선택하세요.")) return;
-            if (baseline.SelectedItem is not RunChoice first || candidate.SelectedItem is not RunChoice second) return;
-            var result = await session.GetAsync(path + "/evaluation-runs/compare?baseline_run_id=" + Uri.EscapeDataString(first.Id)
-                + "&candidate_run_id=" + Uri.EscapeDataString(second.Id), closing.Token);
-            if (selection != generation || client != session) return;
-            var counts = result.Field("changed_counts");
-            var notice = result.Text("mode") switch
-            {
-                "SAME_CONTEXT" => "",
-                "INCOMPLETE" => "\n미완료 사례가 포함됩니다. 결과를 추가로 확인하세요.",
-                _ => "\n실행 조건이 같지 않습니다. 입력과 평가 조건을 확인하세요."
-            };
-            var comparison = new RunComparison(first, second);
-            storedComparison = comparison;
-            RunDiffSummary.Text = $"{comparison.Labels}\n달라진 사례  {counts.Number("any_changed")}건{notice}";
-            RunDiffGrid.ItemsSource = ComparisonRows(result);
-            RunDiffPanel.Visibility = Visibility.Visible;
-            if (ComparisonTab.IsSelected) RenderComparisonProof(comparison);
-            else ReviewTabs.SelectedItem = ComparisonTab;
-            OpenProof();
-        }
-        catch (Exception error) { if (selection == generation && client == session) ShowError(error); }
-    }
-
-    private static List<RunDiffRow> ComparisonRows(JsonElement result)
-    {
-        List<RunDiffRow> rows = [];
-        foreach (var item in result.Field("rows").Items())
-        {
-            var changed = item.Field("changes");
-            if (changed.ValueKind != JsonValueKind.Object || !changed.EnumerateObject().Any(field => field.Value.ValueKind == JsonValueKind.True)) continue;
-            var labels = new[] { ("presence_changed", "사례 구성"), ("input_changed", "입력"),
-                ("output_changed", "결과"), ("source_refs_changed", "출처"), ("result_state_changed", "판정 상태") };
-            rows.Add(new RunDiffRow(item.Text("case_id"),
-                ResultName(item.Field("baseline").Text("verdict", "미기록")),
-                ResultName(item.Field("candidate").Text("verdict", "미기록")),
-                string.Join(", ", labels.Where(pair => changed.Flag(pair.Item1)).Select(pair => pair.Item2))));
-        }
-        return rows;
-    }
-
     private async Task CreateChangeAsync(bool correction = false)
     {
-        if (client is null || !client.HasRole("ANALYST")) return;
+        if (client is null || !client.HasRole("ANALYST") || correction && Phase != "REJECTED") return;
         var presets = client.Catalog.Field("presets").Items().ToList();
         if (correction) presets = presets.Where(preset => preset.Field("create_body").Text("suite_version_id") == selected.Text("suite_version_id")).ToList();
         if (presets.Count == 0) { StatusText.Text = "현재 요청에 맞는 합성 팩이 없습니다."; return; }
         var pack = new ComboBox { ItemsSource = presets.Select(preset => preset.Text("label")).ToList(), SelectedIndex = 0, IsEnabled = !correction };
-        var title = new TextBox { MaxLength = 500, Text = correction ? selected.Text("title") + " · 수정" : "" };
+        var initialTitle = correction ? selected.Text("title") : "";
+        if (correction && initialTitle.Length <= 495) initialTitle += " · 수정";
+        var title = new TextBox { MaxLength = 500, Text = initialTitle };
         AutomationProperties.SetAutomationId(pack, "NewChangePackInput");
         AutomationProperties.SetAutomationId(title, "NewChangeTitleInput");
         if (!Prompt(correction ? "수정 요청 만들기" : "새 변경 요청",
             correction ? "반려된 요청과 연결된 새 초안을 만듭니다. 원래 요청은 그대로 남습니다." : "합성 규칙 팩을 선택하고 요청 제목을 입력하세요.",
             "초안 저장", "NewChangeConfirmButton",
-            [("합성 규칙 팩", pack), ("요청 제목", title)], () => title.Text.Trim().Length == 0 ? "요청 제목을 입력하세요." : null)) return;
+            [("합성 규칙 팩", pack), ("요청 제목", title)], () => title.Text.Trim().Length == 0 ? "요청 제목을 입력하세요." : null,
+            decisionContext: correction ? RejectionContext() : null)) return;
         var payload = presets[pack.SelectedIndex].Field("create_body").EnumerateObject().ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
         payload["title"] = JsonSerializer.SerializeToElement(title.Text.Trim());
         if (correction)
@@ -707,66 +723,30 @@ public partial class MainWindow : Window
         await MutateAsync("/api/v1/changes", JsonSerializer.SerializeToElement(payload), null);
     }
 
+    private bool CurrentInputs(WorkspaceClient session, EvaluationInputs target) =>
+        !closing.IsCancellationRequested && ReferenceEquals(client, session) && ReferenceEquals(target, registeredInputs)
+        && ChangeId == target.ChangeId && Revision == target.Revision && selected.Text("pack_version_id") == target.Pack
+        && selected.Text("suite_version_id") == target.Suite && Allow("evaluate") && draftNotice != DraftNotice.RefreshRequired;
+
     private async Task EvaluateAsync()
     {
-        if (client is null || !Allow("evaluate")) return;
-        var preset = client.Catalog.Field("presets").Items().FirstOrDefault(item => item.Field("create_body").Text("suite_version_id") == selected.Text("suite_version_id"));
-        var cases = preset.Field("case_inputs").Items().ToList();
-        if (cases.Count == 0) { StatusText.Text = "등록된 합성 사례를 찾지 못했습니다. CSV 점검 또는 서버 팩을 확인하세요."; return; }
+        if (!EvaluateButton.IsEnabled || client is not { } session || registeredInputs is not { } target) return;
+        var cases = target.RegisteredCases.Items().ToList();
         var entries = cases.Select(item => new TextBox { Text = item.Number("claim_days").ToString(CultureInfo.InvariantCulture), MaxLength = 4 }).ToList();
         for (var i = 0; i < entries.Count; i++) AutomationProperties.SetAutomationId(entries[i], $"EvaluationInput{i}");
         var fields = cases.Select((item, index) => ($"{item.Text("case_id")} · 답변 일수", (Control)entries[index])).ToArray();
         static bool Days(string text, out int number) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number <= 9999;
-        if (!Prompt("전체 사례 평가", "각 사례의 답변에 적힌 일수를 입력하세요. 모든 사례를 합성 규칙과 대조합니다.", "평가 실행", "EvaluationConfirmButton",
-            fields, () => entries.All(entry => Days(entry.Text, out _)) ? null : "답변 일수는 0부터 9999까지의 정수로 입력하세요.")) return;
+        var introduction = $"{target.Target}\n\n규칙 팩의 기본값입니다. 평가할 답변에 맞게 일수를 입력하세요.\n저장된 평가와 CSV 입력은 이 창에 불러오지 않습니다.";
+        if (!Prompt("전체 사례 평가", introduction, "평가 실행", "EvaluationConfirmButton",
+            fields, () => entries.All(entry => Days(entry.Text, out _)) ? null : "답변 일수는 0부터 9999까지의 정수로 입력하세요.")
+            || !CurrentInputs(session, target)) return;
 
         var inputs = cases.Select((item, index) => new
         {
             case_id = item.Text("case_id"), claim_days = int.Parse(entries[index].Text, CultureInfo.InvariantCulture), case_context = item.Field("case_context")
         }).ToArray();
-        var payload = JsonSerializer.SerializeToElement(new { suite_version_id = selected.Text("suite_version_id"), case_inputs = inputs });
-        await MutateAsync(ChangePath + "/evaluation-runs", payload, Revision);
-    }
-
-    private async Task PreviewCsvAsync()
-    {
-        if (client is null || !Allow("evaluate")) return;
-        var chooser = new OpenFileDialog { Filter = "UTF-8 합성 사례 CSV (*.csv)|*.csv", CheckFileExists = true, Multiselect = false };
-        if (chooser.ShowDialog(this) != true) return;
-        var session = client;
-        var change = ChangeId;
-        var revision = Revision;
-        JsonElement evaluation = default;
-        SetBusy(true);
-        try
-        {
-            using var stream = new FileStream(chooser.FileName, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (stream.Length > 256 * 1024) throw new InvalidDataException("256 KiB 이하의 합성 사례 CSV를 선택하세요.");
-            var contents = new byte[stream.Length];
-            await stream.ReadExactlyAsync(contents, closing.Token);
-            var preview = await session.PreviewCsvAsync(change, revision, contents, closing.Token);
-            if (client != session || Revision != revision || ChangeId != change) return;
-            if (!preview.Flag("ready"))
-            {
-                ClearCaseEvidenceSelection();
-                ProofTitle.Text = "CSV 점검 결과";
-                ProofStatus.Text = "오류 · 수정 후 다시 선택";
-                SetProofAudit(null);
-                ProofContent.Text = string.Join(Environment.NewLine, preview.Field("errors").Items().Select(error =>
-                    $"행 {error.Field("row").Value()}  ·  {error.Text("column")}  ·  {error.Text("code")}  ·  {error.Text("case_id")}"));
-                OpenProof();
-                return;
-            }
-            var candidate = preview.Field("evaluation");
-            if (preview.Number("revision") != revision || candidate.Text("suite_version_id") != selected.Text("suite_version_id") || candidate.Field("case_inputs").ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException("CSV 점검의 개정·평가 모음이 현재 요청과 일치하지 않습니다.");
-            if (Prompt("합성 CSV 점검 완료", $"전체 사례 {candidate.Field("case_inputs").GetArrayLength()}건을 확인했습니다. 이 입력으로 평가를 실행할 수 있습니다.",
-                "평가 실행", "EvaluationConfirmButton", [], () => null)) evaluation = candidate;
-        }
-        catch (Exception error) { ShowError(error); }
-        finally { SetBusy(false); }
-        if (evaluation.ValueKind == JsonValueKind.Object && client == session && ChangeId == change && Revision == revision)
-            await MutateAsync(ChangePath + "/evaluation-runs", evaluation, revision);
+        var payload = JsonSerializer.SerializeToElement(new { suite_version_id = target.Suite, case_inputs = inputs });
+        await MutateAsync(ChangePath + "/evaluation-runs", payload, target.Revision);
     }
 
     private async Task DecideAsync(bool approve)
@@ -783,6 +763,8 @@ public partial class MainWindow : Window
         var context = EvaluationGrid.SelectedItem is CaseRow row
             ? $"참고 사례  {row.Id}\n조항 · 버전  {row.Source}\n업무 기준일  {row.BasisDate}"
             : "선택한 사례 없음 · 현재 요청의 전체 평가를 대상으로 합니다.";
+        if (ComparisonTab.IsSelected && storedComparison is not null)
+            context = "결정은 현재 요청의 최신 평가에 기록됩니다.\n" + context;
         if (!Prompt(title, $"요청 {ShortId(change)} · 개정 {revision} · 평가 {ShortId(run)}", "결정 저장", "DecisionConfirmButton",
             [("검토 사유 (8–500자)", reason)], () => reason.Text.Trim().Length < 8 ? "검토 사유를 8자 이상 입력하세요." : null,
             decisionContext: context)) return;
@@ -798,16 +780,24 @@ public partial class MainWindow : Window
     {
         if (busy || client is null) return;
         var session = client;
+        // SetBusy refreshes the controls and re-reads the shared pending slot.
+        // Pin the action the user saw before allowing that refresh.
+        var expected = displayedRecovery;
+        if (path is null && expected is null) return;
         SetBusy(true);
         StatusText.Text = path is null ? "서버에서 원래 요청의 저장 결과를 확인하고 있습니다…" : "서버에 기록하고 있습니다…";
         try
         {
-            var result = path is null ? await session.RecoverAsync(closing.Token) : await session.WriteAsync(path, body, revision, closing.Token);
+            var result = path is null ? await session.RecoverAsync(expected!, closing.Token) : await session.WriteAsync(path, body, revision, closing.Token);
             var receipt = result.Replayed || path is null ? "원래 요청의 저장 결과를 확인했습니다" : "저장했습니다";
             try
             {
                 await RefreshCoreAsync();
-                await LoadChangeAsync(result.ChangeId);
+                if (!await LoadChangeAsync(result.ChangeId))
+                {
+                    if (client == session) StatusText.Text = $"{receipt} · 개정 {result.Revision}. {StatusText.Text}";
+                    return;
+                }
             }
             catch (Exception error)
             {
@@ -824,9 +814,19 @@ public partial class MainWindow : Window
             var pending = false;
             try { pending = session.Pending().Exists; }
             catch (IOException) { }
-            if (!pending && error is WorkspaceException { Code: "STALE_REVISION" } && HasSelection) await LoadChangeAsync(ChangeId);
+            if (session == client && HasSelection && error is WorkspaceException failure)
+            {
+                if (failure.Code is "AUDIT_INTEGRITY_FAILURE" or "EVIDENCE_RECORD_TAMPERED" or
+                    "EVALUATION_RECORD_TAMPERED" or "REQUEST_CONTEXT_CHANGED") ClearChange();
+                else if (!pending && failure.Code is ("STALE_REVISION" or "INVALID_STATUS"))
+                {
+                    if (!await LoadChangeAsync(ChangeId)) return;
+                }
+            }
             ShowError(error);
-            if (pending && client == session) StatusText.Text = "저장 결과 확인 대기 · 원래 요청 복구를 이용하세요.";
+            if (pending && client == session && error is not (InvalidOperationException or IOException
+                or WorkspaceException { Code: "REQUEST_CONTEXT_CHANGED" }))
+                StatusText.Text = "저장 결과 확인 대기 · 원래 요청 복구를 이용하세요.";
         }
         finally { SetBusy(false); }
     }
@@ -837,13 +837,17 @@ public partial class MainWindow : Window
         var compact = ActualWidth < 796;
         Wordmark.Visibility = ActualWidth >= 1070 ? Visibility.Visible : Visibility.Collapsed;
         OverviewGraphic.Visibility = ActualWidth >= 1150 ? Visibility.Visible : Visibility.Collapsed;
-        ActorText.MaxWidth = ActualWidth < 925 ? 96 : 150;
         ShowOverviewGuide.Visibility = HasSelection || reading ? Visibility.Collapsed : Visibility.Visible;
         ProofTextScroll.Visibility = InspectorHeader.Visibility = ShowOverviewGuide.Visibility == Visibility.Visible
             ? Visibility.Collapsed : Visibility.Visible;
         SelectedOutcome.Visibility = showingCaseEvidence ? Visibility.Visible : Visibility.Collapsed;
-        var inline = compact && proofOpen && showingCaseEvidence && EvaluationTab.IsSelected
-            && EvaluationGrid.SelectedItem is CaseRow;
+        var row = EvaluationGrid.SelectedItem as CaseRow;
+        var selectedCase = proofOpen && showingCaseEvidence && EvaluationTab.IsSelected && row is not null;
+        var inline = compact && selectedCase;
+        var chart = selectedCase && !compact && row!.Finding.HasDays && ActualWidth >= 1000;
+        FindingPanel.Content = selectedCase && !inline && !chart ? row : null;
+        FindingPanel.Visibility = FindingPanel.Content is null ? Visibility.Collapsed : Visibility.Visible;
+        EvaluationGrid.Tag = inline ? ProofContent.Text : "";
         var showQueue = queueOpen;
         var showProof = proofOpen && !inline && (HasSelection || ActualWidth >= 1060);
         if (ActualWidth < 1060 && showProof) showQueue = false;
@@ -855,17 +859,29 @@ public partial class MainWindow : Window
         ProofColumn.Width = showProof ? new GridLength(ActualWidth < 900 ? Math.Min(240, proofWidth) : proofWidth) : new GridLength(0);
         QueueSplitterColumn.Width = new GridLength(showQueue ? 5 : 0);
         ProofSplitterColumn.Width = new GridLength(showProof ? 5 : 0);
-        EvaluationGrid.RowDetailsVisibilityMode = inline ? DataGridRowDetailsVisibilityMode.VisibleWhenSelected : DataGridRowDetailsVisibilityMode.Collapsed;
-        if (EvaluationGrid.Columns.Count >= 4)
-            EvaluationGrid.Columns[2].Visibility = EvaluationGrid.Columns[3].Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        EvaluationGrid.RowDetailsVisibilityMode = inline || chart ? DataGridRowDetailsVisibilityMode.VisibleWhenSelected : DataGridRowDetailsVisibilityMode.Collapsed;
+        if (EvaluationGrid.Columns.Count >= 5)
+        {
+            var columns = EvaluationGrid.Columns;
+            if (columns[2].Visibility != (compact ? Visibility.Collapsed : Visibility.Visible))
+                Dispatcher.InvokeAsync(ShowCaseContextColumns, System.Windows.Threading.DispatcherPriority.ContextIdle);
+            columns[4].Visibility = caseRows.Any(row => row.Finding.HasDays) ? Visibility.Visible : Visibility.Collapsed;
+        }
         if (RunDiffGrid.Columns.Count >= 5)
         {
             RunDiffGrid.Columns[1].Visibility = RunDiffGrid.Columns[2].Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             RunDiffGrid.Columns[4].Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-            RunDiffGrid.RowHeight = compact ? 48 : 36;
         }
         ToggleQueueButton.Content = compact ? "목록" : showQueue ? "목록 접기" : "목록 열기";
         ToggleProofButton.Content = compact ? "근거" : showProof || inline ? "근거 접기" : "근거 열기";
+    }
+
+    private void ShowCaseContextColumns()
+    {
+        // WPF finishes changing the viewport at Loaded priority. Hiding
+        // columns before then can leave every star column at its minimum.
+        EvaluationGrid.Columns[2].Visibility = EvaluationGrid.Columns[3].Visibility =
+            ActualWidth < 796 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ToggleQueue()
@@ -901,7 +917,8 @@ public partial class MainWindow : Window
     {
         List<(UIElement Area, UIElement Target)> panes = [];
         if (QueuePane.IsVisible) panes.Add((QueuePane, QueueList));
-        var reviewTarget = EvaluationTab.IsSelected ? EvaluationGrid : (UIElement)ReviewTabs;
+        var reviewTarget = EvaluationTab.IsSelected ? EvaluationGrid
+            : ComparisonTab.IsSelected && RunDiffGrid.IsVisible ? RunDiffGrid : (UIElement)ReviewTabs;
         panes.Add((ReviewTabs, reviewTarget));
         if (ProofContent.IsVisible) panes.Add((ProofPane, ProofContent));
         var decision = new[] { RecoveryButton, ApproveButton, SubmitButton, EvaluateButton, RejectButton, CorrectButton }

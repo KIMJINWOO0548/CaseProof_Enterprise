@@ -19,6 +19,11 @@ class Element {
     this.classList = { toggle() {} };
   }
   get isConnected() { return this.rootElement || !!this.parent?.isConnected; }
+  get value() { return this._value; }
+  set value(value) {
+    this._value = value;
+    if (this.type === 'file' && value === '') this.files = [];
+  }
   set textContent(value) { this._text = String(value); this.children.forEach(e => { e.parent = null; }); this.children = []; }
   get textContent() { return this._text + this.children.map(e => e.textContent).join(''); }
   append(...children) { children.forEach(e => { e.parent = this; this.children.push(e); }); }
@@ -40,7 +45,7 @@ function state(kind, revision = kind === 'NO_RUN' ? 1 : 2) {
   const snapshot = { change_id: changeId, title: 'Synthetic ' + kind,
     revision, status: 'DRAFT', requester_id: 'analyst', owner_id: 'analyst',
     pack_version_id: 'synthetic', candidate_snapshot_id: 'candidate',
-    source_bundle_id: 'bundle', suite_version_id: 'suite',
+    source_bundle_id: 'bundle', suite_version_id: 'suite', dataset_version_id: 'dataset', evaluator_version_id: 'evaluator',
     active_run_id: kind === 'NO_RUN' ? null : 'run-' + revision };
   const incomplete = kind === 'INCOMPLETE';
   const run = kind === 'NO_RUN' ? null : { id: snapshot.active_run_id,
@@ -52,12 +57,14 @@ function state(kind, revision = kind === 'NO_RUN' ? 1 : 2) {
 }
 
 async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, uncertainEvaluation = false,
-  extraGet = null, javascriptOverride = null, runOverrides, decisionStage, openFirst = true, emptyQueue = false, denyPreview = false,
-  createResponse = null } = {}) {
+  extraGet = null, javascriptOverride = null, runOverrides, decisionStage, openFirst = true, emptyQueue = false, denyPreview = false, csvResponse = null,
+  createResponse = null, presets = null, queue = null, evaluationResponse = null, reread = null } = {}) {
   const roots = new Map(), created = [], calls = [];
   for (const match of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/gi)) {
     const element = new Element(match[1], true); element.id = match[3];
     element.disabled = /\bdisabled\b/.test(match[2]); element.hidden = /\bhidden\b/.test(match[2]);
+    const limit = match[2].match(/\bmaxlength="(\d+)"/i);
+    if (limit) element.maxLength = Number(limit[1]);
     if (/\bdata-mutation\b/.test(match[2])) element.dataset.mutation = '';
     roots.set(element.id, element);
   }
@@ -85,7 +92,8 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
   let current = state(initial), reads = 0, posts = 0;
   if (runOverrides) Object.assign(current.latest_run, runOverrides);
   if (decisionStage) current.snapshot.status = decisionStage;
-  const preset = { create_body: { suite_version_id: 'suite', pack_version_id: 'synthetic' },
+  const preset = { create_body: { suite_version_id: 'suite', pack_version_id: 'synthetic',
+    candidate_snapshot_id: 'candidate', source_bundle_id: 'bundle', dataset_version_id: 'dataset', evaluator_version_id: 'evaluator' },
     case_inputs: [{ case_id: 'case', claim_days: 30, case_context: {} }] };
   const error = (status, code) => ({ ok: false, status, json: async () => ({ error: {
     code, message: 'Synthetic request rejected', request_id: 'synthetic-request' } }) });
@@ -98,6 +106,8 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
         return { ok: true, status: 201, json: async () => ({ data: current.snapshot, result_revision: 1, replayed: false }) };
       }
       if (denyPreview && url === changePath + '/evaluation-runs/preview-csv') return error(403, 'FORBIDDEN');
+      if (csvResponse && url === changePath + '/evaluation-runs/preview-csv') return csvResponse(options);
+      if (evaluationResponse && url === changePath + '/evaluation-runs') return evaluationResponse;
       posts++;
       if (uncertainEvaluation) {
         assert.equal(url, changePath + '/evaluation-runs');
@@ -112,15 +122,17 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
       return error(rejection.status, rejection.code);
     }
     if (url === '/api/v1/workspace') return { ok: true, status: 200, json: async () => ({ data: {
-      actor: decisionStage ? { tenant_id: 'fictional', actor_id: 'release', roles: ['RELEASE_APPROVER'] }
+      actor: decisionStage === 'PENDING_DOMAIN_REVIEW' ? { tenant_id: 'fictional', actor_id: 'domain', roles: ['DOMAIN_REVIEWER'] }
+        : decisionStage ? { tenant_id: 'fictional', actor_id: 'release', roles: ['RELEASE_APPROVER'] }
         : { tenant_id: 'fictional', actor_id: 'analyst', roles: ['ANALYST'] },
-      request_context: 'a'.repeat(64), presets: [preset] } }) };
+      request_context: 'a'.repeat(64), presets: presets ?? [preset] } }) };
     if (url === '/api/v1/changes') return { ok: true, status: 200, json: async () => ({
-      data: emptyQueue ? [] : [current.snapshot], pagination: { next_cursor: null }
+      data: queue ?? (emptyQueue ? [] : [current.snapshot]), pagination: { next_cursor: null }
     }) };
     if (uncertainEvaluation && url.startsWith('/api/v1/mutations/')) return error(404, 'NOT_FOUND');
     if (url === changePath) {
       reads++;
+      if (reads > 1 && reread) return reread(reads, plain(current));
       if (reads > 1 && rejection?.status === 409) {
         if (refreshStatus !== 200) return error(refreshStatus, { 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND' }[refreshStatus]);
         current = state(rejection.code === 'EVALUATION_INCOMPLETE' ? 'INCOMPLETE' : 'BLOCK', 3);
@@ -139,7 +151,7 @@ async function app({ initial = 'PASS', rejection = null, refreshStatus = 200, un
   get('token').value = 'synthetic-fixture-only';
   await get('login-form').onsubmit({ preventDefault() {}, submitter: new Element('button') });
   if (openFirst) await connected().find(e => e.dataset.changeId === changeId).onclick();
-  return { get, connected, calls, get reads() { return reads; }, get current() { return current; },
+  return { get, connected, calls, stored, get reads() { return reads; }, get current() { return current; },
     get focused() { return document.activeElement; } };
 }
 

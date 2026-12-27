@@ -1,6 +1,6 @@
 // Render a Stageshow example without adding its toolchain to the server or client.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -67,7 +67,8 @@ if (mode === "film") {
       await page.goto("about:blank");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto(url + "#capture");
-      await stage.waitFor();
+      // The stage can mount before its IntersectionObserver starts playback.
+      await page.locator('.ss-stage[data-mark="mismatch"]').waitFor();
       await page.evaluate(async () => {
         await document.fonts.ready;
         const clock = window.__stageshow.clock;
@@ -81,12 +82,28 @@ if (mode === "film") {
           await window.__stageshow.clock.step();
           const scene = document.querySelector(".ss-stage");
           const bounds = scene.getBoundingClientRect();
-          for (const node of scene.querySelectorAll("[data-target], .steps span, .message, .title")) {
+          for (const node of scene.querySelectorAll("[data-target], .steps span, .message, .title, .reading")) {
             const r = node.getBoundingClientRect();
             if (r.left < bounds.left || r.top < bounds.top ||
                 r.right > bounds.right || r.bottom > bounds.bottom) {
               throw new Error("Clipped element at " + scene.dataset.mark + " " + node.textContent);
             }
+          }
+          const [answer, clause] = Array.from(scene.querySelectorAll(".reading i"),
+            bar => bar.getBoundingClientRect().width);
+          const ratio = answer / clause;
+          const mark = scene.dataset.mark;
+          const action = scene.querySelector('[data-target="action"] .ss-button__label');
+          const label = action.querySelector(".action-copy");
+          if (!label?.textContent.trim() || getComputedStyle(label).opacity !== "1" ||
+              Math.abs(label.getBoundingClientRect().width - action.getBoundingClientRect().width) > 0.5 ||
+              label.scrollWidth > label.clientWidth + 1) {
+            throw new Error("Button text fades, shrinks or clips at " + mark);
+          }
+          if (!Number.isFinite(ratio) || ratio > 1.005 || ratio < 10 / 12 - 0.005 ||
+              (["mismatch", "edit", "evaluate"].includes(mark) && Math.abs(ratio - 10 / 12) > 0.005) ||
+              (mark === "submitted" && Math.abs(ratio - 1) > 0.005)) {
+            throw new Error("Saved answer bar is inconsistent at " + mark);
           }
           return scene.dataset.mark;
         });
@@ -101,6 +118,8 @@ if (mode === "film") {
           marks.get("submitted") > 24 * 12) {
         throw new Error("Expected five beats and at least two seconds for the final scene");
       }
+      // Start the preview with the discrepancy. The static summary above shows the outcome.
+      copyFileSync(join(dir, "0000.png"), join(out, name + "-start.png"));
       await page.close();
     }
   } finally {

@@ -1,8 +1,13 @@
 """Verify source-package bytes; hashes are not a signature or a security certificate."""
+
 from __future__ import annotations
+
 import hashlib
 import json
+import os
+import stat
 from pathlib import Path
+
 from service.evaluation.datasets import assert_public_artifacts
 
 MANIFEST = 'PACKAGE_MANIFEST_SHA256.json'
@@ -11,20 +16,42 @@ IGNORED_DIRS = {'.git', '.codex', '.venv', 'venv', '__pycache__', '.pytest_cache
 
 
 def source_files(root: Path):
-    for path in sorted(root.rglob('*')):
+    """Prune excluded entries before descent and retain the global Path order."""
+    pending = [root]
+    files = []
+    while pending:
+        path = pending.pop()
         relative = path.relative_to(root)
-        if relative.parts[:2] == ('desktop', 'CaseProof.Desktop') and any(p in {'bin', 'obj'} for p in relative.parts[2:]):
+        if relative.parts[:2] == ("desktop", "CaseProof.Desktop") and relative.name in (
+            "bin",
+            "obj",
+        ):
             continue
-        if any(p in IGNORED_DIRS or p.endswith('.egg-info') for p in relative.parts):
+        if relative.name in IGNORED_DIRS or relative.name.endswith(".egg-info"):
             continue
+        name = relative.as_posix()
         try:
-            assert_public_artifacts([relative.as_posix()])
+            assert_public_artifacts([name])
         except ValueError:
             continue
-        if path.is_symlink():
-            raise ValueError(f'Symlink is not a release source file: {relative}')
-        if path.is_file() and relative.as_posix() != MANIFEST and path.suffix not in {'.pyc', '.pyo'}:
-            yield path
+
+        entry = path.lstat()
+        if stat.S_ISLNK(entry.st_mode):
+            raise ValueError(f"Symlink is not a release source file: {relative}")
+        # Junctions look like ordinary directories to is_symlink() on Windows.
+        if os.name == "nt" and entry.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT:
+            raise ValueError(f"Junction is not a release source directory: {relative}")
+        if stat.S_ISDIR(entry.st_mode):
+            pending.extend(path.iterdir())
+        elif (
+            relative.parts
+            and stat.S_ISREG(entry.st_mode)
+            and name != MANIFEST
+            and path.suffix not in {".pyc", ".pyo"}
+        ):
+            files.append(path)
+    files.sort()
+    yield from files
 
 
 def snapshot(root: Path):

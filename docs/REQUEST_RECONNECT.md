@@ -8,6 +8,20 @@ the pending slot across tabs. The bearer token stays in memory. Keep synthetic
 titles and reasons on this demo, since pending text remains visible to software
 with access to the browser profile.
 
+Two tabs signed in as the same actor can show different pending operations.
+Under the browser lock, recovery compares the displayed version, workspace
+context, path, serialized body, expected revision and key with the current slot.
+It repeats that comparison after looking up a receipt and before clearing the
+slot after a successful write. If the operation changed, review the updated
+target and start recovery again. A click on an old prompt cannot authorize
+recovery of a replacement request.
+
+On the server the actor is checked on entry and checked again after acquiring
+the tenant head and any change row lock. The second check reads current enabled
+state and roles before authorizing the operation and looking up its idempotency
+record. A revocation visible at this check prevents both a new write and
+replay. This does not serialize unrelated administrator actions after the check.
+
 Reconnect through the same browser profile and origin and sign in again.
 **원래 요청 복구** sends the saved path, body, revision and key. The server
 checks the authenticated actor and SQLite workspace context before accepting

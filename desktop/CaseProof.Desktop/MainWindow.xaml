@@ -4,8 +4,89 @@
         Title="CaseProof Enterprise" Icon="assets/caseproof.ico" Width="1380" Height="860"
         MinWidth="680" MinHeight="520" WindowStartupLocation="CenterScreen"
         Background="{StaticResource CanvasBrush}" Foreground="{StaticResource InkBrush}"
-        FontFamily="Segoe UI, Malgun Gothic" FontSize="13"
+        FontFamily="Segoe UI, Malgun Gothic" FontSize="14"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <Style x:Key="ComparedOutcome" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="통과">
+                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="실패">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </Trigger>
+                <Trigger Property="Text" Value="미확정">
+                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="DayTrack" TargetType="ProgressBar">
+            <Setter Property="Background" Value="{StaticResource RuleBrush}" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="Margin" Value="12,0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" />
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="CaseFindingTemplate">
+            <StackPanel Margin="2,4,2,10">
+                <TextBlock Text="{Binding Finding.Summary}" AutomationProperties.AutomationId="CaseFindingText"
+                           AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
+                           FontSize="15" FontWeight="SemiBold" LineHeight="22" />
+                <Grid x:Name="DayPair" Margin="0,10,0,0" Typography.NumeralAlignment="Tabular">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="32" />
+                        <RowDefinition Height="32" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Finding.FirstLabel}" VerticalAlignment="Center" />
+                    <ProgressBar x:Name="ActualBar" Grid.Column="1" Style="{StaticResource DayTrack}"
+                                 AutomationProperties.AutomationId="CaseActualBar" AutomationProperties.Name="{Binding Finding.FirstLabel}"
+                                 Maximum="{Binding Finding.Scale}" Value="{Binding Finding.FirstDays, Mode=OneWay}"
+                                 Foreground="{StaticResource SuccessBrush}" />
+                    <TextBlock x:Name="ActualValue" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right"
+                               Text="{Binding Finding.FirstDays, StringFormat={}{0}일}" AutomationProperties.AutomationId="CaseActualDays"
+                               FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock Grid.Row="1" Text="{Binding Finding.SecondLabel}" VerticalAlignment="Center" />
+                    <ProgressBar Grid.Row="1" Grid.Column="1" Style="{StaticResource DayTrack}"
+                                 AutomationProperties.AutomationId="CaseExpectedBar" AutomationProperties.Name="{Binding Finding.SecondLabel}"
+                                 Maximum="{Binding Finding.Scale}" Value="{Binding Finding.SecondDays, Mode=OneWay}"
+                                 Foreground="{StaticResource BlueBrush}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Finding.SecondDays, StringFormat={}{0}일}"
+                               AutomationProperties.AutomationId="CaseExpectedDays" TextAlignment="Right" VerticalAlignment="Center"
+                               FontSize="17" FontWeight="SemiBold" />
+                </Grid>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Finding.HasDays}" Value="False">
+                    <Setter TargetName="DayPair" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding OutcomeCode}" Value="FAIL">
+                    <Setter TargetName="ActualValue" Property="TextBlock.Foreground" Value="{StaticResource DangerBrush}" />
+                    <Setter TargetName="ActualBar" Property="ProgressBar.Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding OutcomeCode}" Value="PASS">
+                    <Setter TargetName="ActualValue" Property="TextBlock.Foreground" Value="{StaticResource SuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding OutcomeCode}" Value="COMPARISON">
+                    <Setter TargetName="ActualBar" Property="ProgressBar.Foreground" Value="{StaticResource MutedBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
     <Grid Background="{StaticResource CanvasBrush}">
         <Grid x:Name="LoginPane" AutomationProperties.AutomationId="LoginPane" Background="#0B1321">
             <Grid.ColumnDefinitions>
@@ -97,9 +178,8 @@
             <Grid Grid.Column="1">
                 <Grid.Resources>
                     <Style x:Key="ConnectionField" TargetType="Border">
-                        <Setter Property="MinHeight" Value="46" />
                         <Setter Property="Background" Value="#101F34" />
-                        <Setter Property="BorderBrush" Value="#4B627D" />
+                        <Setter Property="BorderBrush" Value="{StaticResource ControlEdgeBrush}" />
                         <Setter Property="BorderThickness" Value="1" />
                         <Setter Property="CornerRadius" Value="7" />
                         <Style.Triggers>
@@ -146,14 +226,14 @@
                         <TextBlock Text="로컬 데모용 토큰은 profile.json에서 확인하세요.&#x0a;토큰은 연결 중에만 사용합니다." FontSize="13" Foreground="#A0B3C9"
                                    Margin="0,8,0,24" TextWrapping="Wrap" />
                         <Button x:Name="LoginButton" Content="작업공간 열기" AutomationProperties.AutomationId="LoginButton"
-                                Style="{StaticResource PrimaryButton}" IsDefault="True" MinHeight="46" FontSize="15" FontWeight="Bold" />
+                                Style="{StaticResource PrimaryButton}" IsDefault="True" FontSize="15" FontWeight="Bold" />
                         <TextBlock x:Name="LoginStatus" AutomationProperties.AutomationId="LoginStatus"
                                    AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource WarningBrush}"
                                    TextWrapping="Wrap" Margin="0,10,0,0" />
                     </StackPanel>
                 </ScrollViewer>
                 <TextBlock Grid.Row="1" Text="합성 데이터로 시연합니다. 실제 보험 판정과 운영 배포에는 사용할 수 없습니다."
-                           Foreground="#A0B3C9" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="22,0,22,22" />
+                           Foreground="#A0B3C9" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Margin="22,0,22,22" />
             </Grid>
         </Grid>
 
@@ -165,7 +245,7 @@
             </Grid.RowDefinitions>
 
             <Border Background="{StaticResource ChromeBrush}" BorderBrush="{StaticResource RuleBrush}"
-                    BorderThickness="0,0,0,1" Padding="8,3">
+                    BorderThickness="0,0,0,1" Padding="8,2">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -192,14 +272,27 @@
                         <Button x:Name="RefreshButton" Content="새로고침" Tag="&#xE72C;" AutomationProperties.AutomationId="RefreshButton"
                                 ToolTip="목록과 선택을 새로고침 · F5" Style="{StaticResource ChromeCommand}" />
                     </StackPanel>
-                    <Grid Grid.Column="1" MaxWidth="314" Margin="12,0" VerticalAlignment="Center">
+                    <Grid Grid.Column="1" MaxWidth="340" Margin="8,0" VerticalAlignment="Center">
+                        <Border Background="{StaticResource SurfaceBrush}" BorderThickness="1"
+                                CornerRadius="6" Margin="0,7" IsHitTestVisible="False">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{StaticResource ControlEdgeBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=SearchInput}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
                         <TextBox x:Name="SearchInput" AutomationProperties.AutomationId="SearchInput"
-                                 AutomationProperties.Name="제목·요청 ID 검색" Padding="31,3,43,3"
-                                 Background="{StaticResource SurfaceBrush}" />
+                                 AutomationProperties.Name="제목·요청 ID 검색" Padding="30,3,53,3"
+                                 Background="Transparent" BorderThickness="0" />
                         <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource MutedBrush}"
                                    VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" IsHitTestVisible="False" />
-                        <TextBlock Text="제목·요청 ID 검색" Margin="31,0,44,0" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+                        <TextBlock Text="제목·요청 ID 검색" Margin="30,0,53,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="38" IsHitTestVisible="False">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource MetaText}">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -213,7 +306,7 @@
                         </TextBlock>
                         <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,7,0" Padding="4,0"
                                 CornerRadius="3" Background="{StaticResource QueueBrush}" IsHitTestVisible="False">
-                            <TextBlock Text="Ctrl+F" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="Ctrl+F" FontSize="13" Foreground="{StaticResource MutedBrush}" />
                         </Border>
                     </Grid>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -221,7 +314,7 @@
                                 Tag="&#xE710;" ToolTip="새 변경 요청 · Ctrl+N" Style="{StaticResource PrimaryButton}" Margin="0,0,14,0" />
                         <TextBlock x:Name="ActorText" AutomationProperties.AutomationId="ActorText"
                                    Style="{StaticResource MetaText}" Foreground="{StaticResource ChromeMutedBrush}"
-                                   MaxWidth="116" Margin="2,0,4,0" TextTrimming="CharacterEllipsis"
+                                   MaxWidth="150" Margin="2,0,4,0" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" VerticalAlignment="Center" />
                         <Button x:Name="SwitchRoleButton" Content="역할 전환" Tag="&#xE8AB;"
                                 AutomationProperties.AutomationId="SwitchRoleButton" Style="{StaticResource ChromeCommand}" />
@@ -245,13 +338,13 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,0,1" Padding="16,18,16,14">
+                        <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,0,1" Padding="16,16,16,8">
                             <StackPanel>
-                                <DockPanel LastChildFill="True" Margin="0,0,0,12">
+                                <DockPanel LastChildFill="True" Margin="0,0,0,6">
                                     <TextBlock x:Name="QueueSummary" DockPanel.Dock="Right" Text="0건" VerticalAlignment="Center"
                                                AutomationProperties.AutomationId="QueueSummary" AutomationProperties.LiveSetting="Polite"
-                                               Style="{StaticResource MetaText}" Margin="6,0,0,0" TextTrimming="CharacterEllipsis"
-                                               MaxWidth="132" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                                               Style="{StaticResource MetaText}" Margin="6,0,0,0" TextWrapping="Wrap"
+                                               MaxWidth="124" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                                     <TextBlock Text="작업함" FontSize="16" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
                                 </DockPanel>
                                 <ComboBox x:Name="FilterInput" AutomationProperties.AutomationId="FilterInput"
@@ -286,11 +379,11 @@
                                                    Foreground="{StaticResource InkBrush}" />
                                         <DockPanel LastChildFill="True" Margin="0,8,0,0">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Revision, StringFormat='개정 {0}'}"
-                                                       Style="{StaticResource MetaText}" FontSize="11" Margin="8,0,0,0" />
+                                                       Style="{StaticResource MetaText}" Margin="8,0,0,0" />
                                             <Ellipse x:Name="QueueStateDot" DockPanel.Dock="Left" Width="6" Height="6"
                                                      Fill="{StaticResource MutedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding Status}" Style="{StaticResource MetaText}" FontSize="11"
-                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Pack}" />
+                                            <TextBlock Text="{Binding Status}" Style="{StaticResource MetaText}"
+                                                       TextWrapping="Wrap" ToolTip="{Binding Pack}" />
                                         </DockPanel>
                                     </StackPanel>
                                     <DataTemplate.Triggers>
@@ -327,10 +420,11 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <DockPanel LastChildFill="True">
                             <Border x:Name="StatusBadge" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                    CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
+                                    CornerRadius="5" Padding="8,3" Margin="8,0,0,0">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
@@ -351,7 +445,7 @@
                                     </Style>
                                 </Border.Style>
                                 <TextBlock x:Name="StageText" Text="" AutomationProperties.AutomationId="StageText"
-                                           FontWeight="SemiBold" FontSize="11">
+                                           FontWeight="SemiBold" FontSize="13">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
@@ -376,8 +470,19 @@
                                        TextTrimming="CharacterEllipsis" MaxHeight="48"
                                        TextWrapping="Wrap" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                         </DockPanel>
-                        <TextBlock x:Name="ChangeMeta" Grid.Row="1" Text="단계를 선택하면 작업함에 해당 요청만 표시됩니다." Margin="0,2,0,0" AutomationProperties.AutomationId="ChangeMeta"
-                                   Style="{StaticResource MetaText}" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <WrapPanel Grid.Row="1" Margin="0,2,0,0">
+                            <TextBlock x:Name="ChangeMeta" Text="단계를 선택하면 작업함에 해당 요청만 표시됩니다." AutomationProperties.AutomationId="ChangeMeta"
+                                       Style="{StaticResource MetaText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button x:Name="RevealQueueSelectionButton" AutomationProperties.AutomationId="RevealQueueSelectionButton"
+                                    Visibility="Collapsed" Margin="8,0,0,0" Padding="10,4" FontSize="13"
+                                    Content="필터 밖 요청 · 작업함에 표시" ToolTip="현재 요청을 가리는 검색어나 상태 필터를 해제합니다." />
+                        </WrapPanel>
+                        <WrapPanel x:Name="CorrectionLinks" Grid.Row="2" Margin="0,6,0,3" Visibility="Collapsed">
+                            <Button x:Name="OpenOriginalButton" AutomationProperties.AutomationId="OpenOriginalButton"
+                                    Padding="10,4" FontSize="13" Margin="0,0,7,0" />
+                            <Button x:Name="OpenCorrectionButton" AutomationProperties.AutomationId="OpenCorrectionButton"
+                                    Padding="10,4" FontSize="13" />
+                        </WrapPanel>
                     </Grid>
 
                     <TabControl x:Name="ReviewTabs" Grid.Row="1" Margin="16,0" AutomationProperties.AutomationId="ReviewTabs"
@@ -408,7 +513,7 @@
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                    <DockPanel Margin="0,26,0,12">
+                                    <DockPanel Margin="0,16,0,6">
                                         <Button DockPanel.Dock="Right" x:Name="ShowAllRequests" Click="ShowStage" Tag=""
                                                 AutomationProperties.AutomationId="ShowAllRequests" Content="전체 보기" />
                                         <TextBlock Text="단계별 작업함" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
@@ -416,7 +521,7 @@
                                     <ItemsControl x:Name="StageRows">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Padding="0,6">
+                                                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="130"/>
@@ -434,9 +539,9 @@
                                                         <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="16" FontWeight="SemiBold"
                                                                    AutomationProperties.AutomationId="{Binding CountId}"
                                                                    TextAlignment="Right" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                                        <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="13"
                                                                    Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        <Button Grid.ColumnSpan="4" Style="{StaticResource StageFilter}" Height="46"
+                                                        <Button Grid.ColumnSpan="4" Style="{StaticResource StageFilter}"
                                                                 Tag="{Binding Code}" Click="ShowStage" HorizontalContentAlignment="Left"
                                                                 AutomationProperties.AutomationId="{Binding ButtonId}"
                                                                 AutomationProperties.Name="{Binding Label}">
@@ -463,46 +568,75 @@
                                 </Grid.RowDefinitions>
                                 <DockPanel Margin="0,3,0,3" LastChildFill="True">
                                     <Button x:Name="NextCaseButton" Content="다음 확인 필요" DockPanel.Dock="Right"
-                                            AutomationProperties.AutomationId="NextCaseButton" IsEnabled="False" Margin="7,0,0,0" />
+                                            AutomationProperties.AutomationId="NextCaseButton" IsEnabled="False" Margin="4,0,0,0"
+                                            Padding="8,4" FontSize="13" VerticalAlignment="Top" />
                                     <WrapPanel VerticalAlignment="Center">
                                         <ComboBox x:Name="CaseFilterInput" AutomationProperties.AutomationId="CaseFilterInput"
                                                   AutomationProperties.Name="평가 사례 판정 필터" Style="{StaticResource QueueFilter}"
-                                                  SelectedIndex="0" SelectedValuePath="Tag" Width="108">
+                                                  SelectedIndex="0" SelectedValuePath="Tag" Width="108" FontSize="13">
                                             <ComboBoxItem Content="전체 사례" Tag="ALL" AutomationProperties.AutomationId="CaseFilterAll" />
                                             <ComboBoxItem Content="확인 필요" Tag="ATTENTION" AutomationProperties.AutomationId="CaseFilterAttention" />
                                             <ComboBoxItem Content="통과" Tag="PASS" AutomationProperties.AutomationId="CaseFilterPass" />
                                         </ComboBox>
                                         <TextBlock x:Name="CaseFilterSummary" AutomationProperties.AutomationId="CaseFilterSummary"
                                                    AutomationProperties.LiveSetting="Polite" Style="{StaticResource MetaText}"
-                                                   Margin="8,0" VerticalAlignment="Center" />
+                                                   Margin="6,0" VerticalAlignment="Center" />
                                         <Button x:Name="ShowCaseInputButton" Content="평가 입력 편집" Visibility="Collapsed"
                                                 Margin="0,0,6,0" AutomationProperties.AutomationId="ShowCaseInputButton" />
-                                        <Button x:Name="PreviewCsvButton" Content="CSV 점검" Visibility="Collapsed"
-                                                AutomationProperties.AutomationId="PreviewCsvButton" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="PreviewCsvButton" Content="CSV 점검" Visibility="Collapsed" Padding="8,4" FontSize="13"
+                                                    ToolTip="UTF-8 합성 CSV를 선택하고 평가 전에 답변 일수와 적용 조건을 확인합니다."
+                                                    AutomationProperties.AutomationId="PreviewCsvButton" />
+                                            <Button x:Name="ExportCsvButton" Content="양식 저장" Visibility="Collapsed" Padding="8,4" FontSize="13"
+                                                    Style="{StaticResource QuietButton}" Margin="4,0,0,0"
+                                                    AutomationProperties.Name="합성 CSV 양식 저장"
+                                                    ToolTip="현재 모음에 등록된 합성 사례로 새 CSV 양식을 저장합니다."
+                                                    AutomationProperties.AutomationId="ExportCsvButton" />
+                                        </StackPanel>
                                     </WrapPanel>
                                 </DockPanel>
                                 <DataGrid x:Name="EvaluationGrid" Grid.Row="1" IsReadOnly="True" AutoGenerateColumns="False"
-                                          RowDetailsVisibilityMode="Collapsed"
+                                          RowDetailsVisibilityMode="Collapsed" AreRowDetailsFrozen="True"
                                           AutomationProperties.AutomationId="EvaluationGrid" AutomationProperties.Name="평가 사례별 결과">
                                     <DataGrid.RowDetailsTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource InputRuleBrush}" BorderThickness="2,0,0,1" Padding="8,6"
+                                            <Border BorderBrush="{StaticResource InputRuleBrush}" BorderThickness="0,0,0,1" Padding="12"
+                                                    Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}"
                                                     Background="{StaticResource CanvasBrush}">
-                                                <TextBlock x:Name="InlineEvidenceText" AutomationProperties.AutomationId="InlineEvidenceText"
-                                                           AutomationProperties.LiveSetting="Polite"
-                                                           Style="{StaticResource MetaText}" TextWrapping="Wrap"
-                                                           Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                                <StackPanel>
+                                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CaseFindingTemplate}" />
+                                                    <TextBlock x:Name="InlineEvidenceText" AutomationProperties.AutomationId="InlineEvidenceText"
+                                                               AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" LineHeight="19"
+                                                               Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource MetaText}">
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="Text" Value="">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
                                             </Border>
                                         </DataTemplate>
                                     </DataGrid.RowDetailsTemplate>
                                 </DataGrid>
+                                <StackPanel x:Name="EmptyCases" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False"
+                                            Margin="16,48,16,12" VerticalAlignment="Top">
+                                    <TextBlock Text="아직 평가한 사례가 없습니다." FontSize="15" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="EmptyCasesHint" AutomationProperties.AutomationId="EmptyCasesHint"
+                                               Style="{StaticResource MetaText}" TextWrapping="Wrap" LineHeight="19" />
+                                </StackPanel>
                                 <Border x:Name="CaseInputPanel" Grid.Row="2" Visibility="Collapsed"
                                         BorderThickness="0,1,0,0" BorderBrush="{StaticResource RuleBrush}" Padding="0,8,0,0">
                                     <DataGrid x:Name="CaseInputGrid" MaxHeight="185" AutoGenerateColumns="False"
                                               AutomationProperties.AutomationId="CaseInputGrid" AutomationProperties.Name="평가 사례 입력" />
                                 </Border>
                                 <Border x:Name="RunBreakdown" Grid.Row="3" Visibility="Collapsed" BorderThickness="0,1,0,0"
-                                        BorderBrush="{StaticResource RuleBrush}" Padding="0,13,0,15">
+                                        BorderBrush="{StaticResource RuleBrush}" Padding="0,9,0,10">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,10">
                                             <TextBlock x:Name="AttentionTotal" DockPanel.Dock="Right" FontWeight="SemiBold"
@@ -544,15 +678,43 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock x:Name="RunDiffSummary" AutomationProperties.AutomationId="RunDiffSummary"
-                                               AutomationProperties.LiveSetting="Polite" Style="{StaticResource MetaText}"
-                                               TextWrapping="Wrap" Margin="0,2,0,7" />
+                                    <StackPanel Margin="0,3,0,8">
+                                        <TextBlock x:Name="RunDiffSummary" AutomationProperties.AutomationId="RunDiffSummary"
+                                                   AutomationProperties.LiveSetting="Polite" Style="{StaticResource MetaText}"
+                                                   LineHeight="20" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,8" />
+                                        <ComboBox x:Name="RunDiffFilter" AutomationProperties.AutomationId="RunDiffFilter"
+                                                  AutomationProperties.Name="비교 사례 필터" Width="152" HorizontalAlignment="Left"
+                                                  Style="{StaticResource QueueFilter}" SelectedIndex="0">
+                                            <ComboBoxItem Content="달라진 사례" AutomationProperties.AutomationId="RunDiffChanged" />
+                                            <ComboBoxItem Content="전체 사례" AutomationProperties.AutomationId="RunDiffAll" />
+                                            <ComboBoxItem Content="대상 확인 필요" AutomationProperties.AutomationId="RunDiffAttention" />
+                                        </ComboBox>
+                                    </StackPanel>
                                     <DataGrid x:Name="RunDiffGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
-                                              AutomationProperties.AutomationId="RunDiffGrid" AutomationProperties.Name="저장 실행별 사례 판정 비교" />
+                                              RowDetailsVisibilityMode="Collapsed" AreRowDetailsFrozen="True"
+                                              AutomationProperties.AutomationId="RunDiffGrid" AutomationProperties.Name="저장 실행별 사례 판정 비교">
+                                        <DataGrid.RowDetailsTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource InputRuleBrush}" BorderThickness="0,0,0,1" Padding="12"
+                                                        Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}"
+                                                        Background="{StaticResource CanvasBrush}">
+                                                    <StackPanel DataContext="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}">
+                                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CaseFindingTemplate}" />
+                                                        <TextBlock AutomationProperties.AutomationId="ComparisonDayStatus" Text="{Binding Context}"
+                                                                   TextWrapping="Wrap" Style="{StaticResource MetaText}" Margin="2,0" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGrid.RowDetailsTemplate>
+                                    </DataGrid>
+                                    <TextBlock x:Name="RunDiffEmpty" Grid.Row="1" Visibility="Collapsed" Margin="12,48,12,6"
+                                               AutomationProperties.AutomationId="RunDiffEmpty" Style="{StaticResource MetaText}"
+                                               TextWrapping="Wrap" Text="조건에 맞는 사례가 없습니다. 전체 사례를 선택하세요." />
                                 </Grid>
-                                <Expander Grid.Row="2" Header="현재 개정의 규칙·평가 참조"
+                                <Expander x:Name="CurrentReferences" Grid.Row="1" Header="현재 개정의 검토 기준"
+                                          VerticalAlignment="Top" IsExpanded="True" AutomationProperties.AutomationId="CurrentReferences"
                                           Style="{StaticResource EvidenceDisclosure}" Margin="0,6,0,0">
-                                    <DataGrid x:Name="ComparisonGrid" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="178"
+                                    <DataGrid x:Name="ComparisonGrid" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="370"
                                               AutomationProperties.AutomationId="ComparisonGrid" AutomationProperties.Name="현재 개정의 규칙·평가 참조" />
                                 </Expander>
                             </Grid>
@@ -568,7 +730,7 @@
                         </TabItem>
                     </TabControl>
 
-                    <Border x:Name="DecisionBar" Grid.Row="2" Padding="16,12" MinHeight="62" Focusable="True"
+                    <Border x:Name="DecisionBar" Grid.Row="2" Padding="16,5" MinHeight="68" Focusable="True"
                             BorderBrush="{StaticResource RuleBrush}"
                             BorderThickness="0,1,0,0">
                         <Border.Style>
@@ -598,7 +760,7 @@
                             </WrapPanel>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock x:Name="ReviewSignal" AutomationProperties.AutomationId="ReviewSignal"
-                                           AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold" FontSize="12"
+                                           AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold" FontSize="14"
                                            TextWrapping="Wrap">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -630,7 +792,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <ScrollViewer Grid.RowSpan="2" x:Name="ShowOverviewGuide" HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto" Padding="21,24,21,12">
+                                  VerticalScrollBarVisibility="Auto" Padding="16,22,16,12">
                         <StackPanel>
                             <TextBlock FontSize="16" FontWeight="SemiBold" Text="검토 순서" />
                             <TextBlock Style="{StaticResource MetaText}" Text="각 단계는 서로 다른 담당자가 맡습니다."
@@ -669,7 +831,7 @@
                             </Border>
                         </StackPanel>
                     </ScrollViewer>
-                    <Border x:Name="InspectorHeader" BorderThickness="0,0,0,1" BorderBrush="{StaticResource RuleBrush}" Padding="18,20,18,15">
+                    <Border x:Name="InspectorHeader" BorderThickness="0,0,0,1" BorderBrush="{StaticResource RuleBrush}" Padding="16,16,16,8">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,5">
                                 <TextBlock x:Name="SelectedOutcome" DockPanel.Dock="Right" AutomationProperties.AutomationId="SelectedOutcome"
@@ -693,11 +855,11 @@
                                 </TextBlock>
                                 <TextBlock x:Name="ProofTitle" Text="검증 근거" Style="{StaticResource SectionTitle}" FontSize="16"
                                            AutomationProperties.AutomationId="ProofTitle" AutomationProperties.HeadingLevel="Level2"
-                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
                             </DockPanel>
                             <TextBlock x:Name="ProofStatus" Text="요청 선택 대기" Style="{StaticResource MetaText}"
                                        AutomationProperties.AutomationId="ProofStatus" AutomationProperties.LiveSetting="Polite"
-                                       TextWrapping="Wrap" Margin="0,5,0,14" />
+                                       TextWrapping="Wrap" Margin="0,4,0,6" />
                             <WrapPanel>
                                 <Button x:Name="EvidenceButton" Content="요청 근거" AutomationProperties.AutomationId="EvidenceButton"
                                         Margin="0,0,6,0" IsEnabled="False" />
@@ -709,10 +871,12 @@
                     <ScrollViewer x:Name="ProofTextScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled" Padding="16,18,16,18">
                         <StackPanel>
-                            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,12,12,14">
+                                <ContentControl x:Name="FindingPanel" Visibility="Collapsed" Focusable="False"
+                                                HorizontalContentAlignment="Stretch" ContentTemplate="{StaticResource CaseFindingTemplate}" />
+                                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,5">
                                 <TextBox x:Name="ProofContent" AutomationProperties.AutomationId="ProofContent" AutomationProperties.Name="검증 근거 읽기"
                                          Text="요청을 선택하면 적용 조항, 사례 결과와 승인 당시 참조를 확인할 수 있습니다."
-                                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="13" TextBlock.LineHeight="24" TextBlock.LineStackingStrategy="BlockLineHeight"
+                                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontSize="14" TextBlock.LineHeight="24" TextBlock.LineStackingStrategy="BlockLineHeight"
                                          Background="Transparent" BorderThickness="0" Padding="1" MinHeight="0"
                                          VerticalContentAlignment="Top" />
                             </Border>
@@ -723,7 +887,7 @@
                                         BorderThickness="1" CornerRadius="5" Padding="8,5" Margin="0,5,0,0">
                                     <TextBox x:Name="ProofAuditContent" AutomationProperties.AutomationId="ProofAuditContent"
                                              AutomationProperties.Name="근거 식별자와 해시" IsReadOnly="True" AcceptsReturn="True"
-                                             TextWrapping="Wrap" FontSize="12" FontFamily="Cascadia Mono, Consolas, Malgun Gothic"
+                                             TextWrapping="Wrap" FontSize="13" FontFamily="Cascadia Mono, Consolas, Malgun Gothic"
                                              Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" />
                                 </Border>
                             </Expander>

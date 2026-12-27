@@ -1,5 +1,29 @@
 # Change listing continuation
 
+## One database view per authorized page · 2026-12-27
+
+The standalone v1 list pins authentication, page selection, the tenant's audit
+chain and per-change reconstruction to one transaction. SQLite explicitly begins
+a read transaction when its driver has not started one. PostgreSQL uses
+`REPEATABLE READ` for this page. Each continuation starts a new transaction.
+Concurrent changes can appear on a later page or after refreshing.
+
+The service decodes the complete tenant audit chain once per nonempty page,
+checks it against the head and indexes the events by change. The index never
+crosses a transaction or tenant boundary. A damaged event anywhere in the
+tenant chain results in a minimal `INTEGRITY_INVALID` response for each
+requested row. Damage confined to one change revision affects that change.
+The server still validates individual histories and approval evidence.
+The page limit bounds returned changes. It places no limit on the number of
+tenant events that must be validated.
+
+The current web client follows cursors automatically before showing its queue.
+It discards a partial traversal on failure. The older manual continuation
+proposal below is preserved for context.
+
+See the [SQLite tests](../tests/v1/test_page_reads.py) and the separate
+[PostgreSQL 17 exercise](../tests/postgres/test_page_snapshot_pg.py).
+
 The workspace listing formerly returned only the first 200 UUID-sorted changes,
 without a continuation marker. The existing `data` array is preserved. Responses
 now also contain `pagination: {limit, next_cursor}`. The default limit remains
@@ -75,7 +99,7 @@ real PostgreSQL and other unavailable checks remain skipped, not passed.
 Package structure and byte manifest checks cover 442 files. Main and UI are
 unchanged; the first-page-only UI limitation remains open.
 
-## CP1 integration design
+## Historical CP1 integration proposal
 
 The existing work queue can keep its layout, filters and selection. Read the
 list response envelope and render a single **더 불러오기** button below the

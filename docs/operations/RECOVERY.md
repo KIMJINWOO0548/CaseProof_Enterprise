@@ -13,9 +13,26 @@ Connection.backup API, including committed WAL data. It requires a new file and
 checks integrity, foreign keys, v1 table columns, application evidence, tenant
 heads and approval envelope hashes. Returned metadata includes SHA-256 of the
 actual backup file, schema digest and row counts. Store metadata separately.
-It is local consistency evidence, not independent proof of authorship or safety.
-Failed validation may leave a new partial/quarantined file; it never replaces or
-deletes an existing target. Investigate before choosing another new filename.
+These checks establish local consistency. They cannot establish authorship
+or safety independently. Verification runs on a staging file before publication.
+An existing target is never replaced or deleted.
+
+### Stored evaluation reports · 2026-12-27
+
+Inspection now checks each stored clause report against its own run and pinned
+policy, including earlier runs. For [format 2](../DAY_COMPARISON.md), the saved
+numeric result must also match the output digest and verdict. A changed count,
+ambiguous report or inconsistent measurement stops backup and restore before
+publication, even if the report's own checksum matches. The receipt schema
+remains `caseproof.local-backup.v1`.
+
+Coverage is optional. An absent report remains unavailable, including for
+pre-coverage runs. This check cannot prove a missing report ever existed or
+recover its values. Rejection preserves the original file for investigation.
+The original input context is not retained in full. A privileged database
+owner could change some explanatory metadata and its local checksum together.
+An accepted backup does not independently certify every candidate reason or
+business date. See the [verification limits](../DAY_COMPARISON.md).
 
 `restore_database(backup, new_target, metadata)` rejects existing targets and
 checks file digest and the recorded verified snapshot before copying. It checks

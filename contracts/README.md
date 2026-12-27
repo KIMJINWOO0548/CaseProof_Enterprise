@@ -43,9 +43,9 @@ slip past a regular-expression `$` anchor.
 entry has `file` relative to `contracts/`, a `schema` filename with an optional
 `#/$defs/...` fragment, and expected JSON Schema boolean `valid`. Optional
 `runtime_valid: false` explicitly marks inputs that JSON Schema accepts but the
-stricter HTTP runtime must reject. There are 62 examples: 29 expected
-schema-valid and 33 expected schema-invalid. This is an assertion registry, not
-an API execution report. The package checker consumes it with a local registry.
+stricter HTTP runtime must reject. The package checker validates the examples
+against a local registry and reports the count. The index records expectations
+for schema validation only. HTTP behavior is covered separately by runtime tests.
 
 [state-machine.json](state-machine.json) describes the seven core transitions,
 required roles, guards, inserted-row counts, and terminal states.
@@ -208,3 +208,14 @@ describe the new authenticated same-change GET projections. Their structural
 examples preserve original run hashes and omit raw inputs/source/model bodies.
 `COMPARISON_LIMIT_EXCEEDED` is a new safe 422 error. See the
 [runtime contract, count semantics and limits](../docs/RUN_COMPARISON.md).
+
+[`evaluation-day-comparison-v1.schema.json`](evaluation-day-comparison-v1.schema.json)
+describes the `data` returned by
+`GET /api/v1/changes/{change_id}/evaluation-runs/{run_id}/day-comparison`.
+Only eligible public synthetic cases expose the stored answer, clause value
+and signed difference. All three fields are null for `NOT_RECORDED` or
+`INCONCLUSIVE`. [Runtime checks and compatibility](../docs/DAY_COMPARISON.md)
+bind the values to the original run and distinguish a recorded zero from an
+unknown value. See the [recorded zero](examples/run-day-comparison-v1.json)
+and the [invalid use of zero for missing data](examples/run-day-comparison-v1-invalid.json).
+The coverage response, run schema and approval seal are unchanged.

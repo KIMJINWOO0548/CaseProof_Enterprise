@@ -1,12 +1,13 @@
 """Immutable full-suite synchronous execution for the numeric demo only."""
 from service.api.errors import DomainError
-from service.api.schemas_v1 import RecordEvaluation, EvaluationRunV2
+from service.api.schemas_v1 import EvaluationRunV2, RecordEvaluation
 from service.domain.canonical import content_hash
 from service.domain.gates import check_run_gate, source_eligibility
 from service.domain.state_machine import SNAPSHOT_IDS
 from service.domain.types import json_payload
 from service.evaluation.adapters import FakeDeterministicAdapter
 from service.evaluation.config import execution_config_sha256
+from service.evaluation.day_comparison import public_expected_days
 
 
 def suite_cases(history, suite_version_id):
@@ -74,10 +75,27 @@ def prepare_run(history, body, actor, run_id, time, revision, *, coverage_cases=
             verdict=('PASS' if output['claim_days'] == next(iter(values)) else 'FAIL') if complete else 'INCONCLUSIVE',
             complete=complete,error_code=error,critical_failure=False if complete else None))
         if coverage_cases is not None:
-            coverage_cases.append(dict(case_id=case['case_id'], basis_date=resolution.get('basis_date'),
-                recorded_as_of=case['case_context']['recorded_as_of'], selected_rule_id=resolution.get('rule_id'),
-                verdict=results[-1]['verdict'], complete=complete, error_code=error,
-                reason_codes=(['MULTIPLE_PACKS'] if len(packs) > 1 else resolution['reason_codes']), tie_rule_ids=ties, candidates=resolution.get('candidates', [])))
+            result = results[-1]
+            expected = public_expected_days(history, result)
+            coverage_cases.append(
+                {
+                    "case_id": case["case_id"],
+                    "actual_days": output["claim_days"]
+                    if expected is not None
+                    else None,
+                    "basis_date": resolution.get("basis_date"),
+                    "recorded_as_of": case["case_context"]["recorded_as_of"],
+                    "selected_rule_id": resolution.get("rule_id"),
+                    "verdict": result["verdict"],
+                    "complete": complete,
+                    "error_code": error,
+                    "reason_codes": ["MULTIPLE_PACKS"]
+                    if len(packs) > 1
+                    else resolution["reason_codes"],
+                    "tie_rule_ids": ties,
+                    "candidates": resolution.get("candidates", []),
+                }
+            )
     run = dict(schema='evaluation_run_v2',id=run_id,tenant_id=actor.tenant_id,change_id=snapshot['change_id'],
         recorded_revision=revision,actor_id=actor.actor_id,created_at=time,
         **{key:snapshot[key] for key in SNAPSHOT_IDS},adapter_version_id=adapters[0]['id'],

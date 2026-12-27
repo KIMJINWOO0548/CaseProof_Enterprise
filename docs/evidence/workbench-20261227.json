@@ -1,0 +1,1051 @@
+{
+  "schema": "caseproof.local-review.v1",
+  "run": "20261226T154201Z-e26b1884",
+  "base_commit": "be28fefbec035b9b8c3782e023154e54faf965bb",
+  "base_manifest_sha256": "7e12bcf4f651fd169e47003d8d6ebab3643c0ff64b7810add9cde87074e0acc2",
+  "project_version": "5.3.0.dev6",
+  "scope": "Windows, synthetic SQLite workspaces, local browser and WPF. Observations span development steps. No third-party sign-off, production deployment or new release.",
+  "tools": {
+    "Python": "3.12.10",
+    "pytest": "9.2.0",
+    "fastapi": "0.165.0",
+    "sqlalchemy": "2.1.9",
+    "pydantic": "2.14.4",
+    "alembic": "1.20.1",
+    "build": "1.6.1",
+    "node": "26.13.1",
+    "dotnet_sdk": "10.0.404",
+    "pwsh": "7.7.0",
+    "browser": "Chrome 159.0.8154.113",
+    "stageshow": "1.1.1",
+    "ffmpeg": "9.1",
+    "axe": "4.14",
+    "lighthouse": "13.6.0",
+    "impeccable": "0.1.32",
+    "ruff": "0.17.6",
+    "biome": "2.6.9",
+    "gitleaks": "8.30.1",
+    "trivy": "0.76.2",
+    "semgrep": "1.187.0",
+    "actionlint": "1.7.12",
+    "hadolint": "2.15.1"
+  },
+  "checks": [
+    {
+      "command": "python VERIFY_PACKAGE.py (before changes)",
+      "exit_code": 0,
+      "result": "516 files matched the base manifest, whose digest is recorded separately."
+    },
+    {
+      "command": "python -m pip check",
+      "exit_code": 0,
+      "result": "Existing virtual environment. No installations."
+    },
+    {
+      "command": "python -m scripts.windows_checks scripts.smoke --output $RUN/smoke.json",
+      "exit_code": 0,
+      "result": "12/12 synthetic smoke checks. No socketpair initialization retries."
+    },
+    {
+      "command": "python -m scripts.check_ui_syntax",
+      "exit_code": 0,
+      "result": "Baseline inline JavaScript."
+    },
+    {
+      "command": "python -m scripts.check_package (earlier clean candidate)",
+      "exit_code": 0,
+      "result": "17 schemas, 67 examples, 14 canonical vectors."
+    },
+    {
+      "command": "python -m build --no-isolation --outdir $OUT && python -m scripts.check_distribution $OUT (earlier clean candidate)",
+      "exit_code": 0,
+      "result": "Wheel and sdist. Isolated import from an extracted wheel also exercised the comparison response. 77 RECORD digests and sizes checked."
+    },
+    {
+      "command": "dotnet publish desktop/CaseProof.Desktop/CaseProof.Desktop.csproj -c Release -r win-x64 --self-contained true --source $EMPTY --artifacts-path $BUILD -o $PUBLISH -p:NuGetAudit=false",
+      "exit_code": 0,
+      "result": "Cache-only local publish. WindowsDesktop and NETCore 10.0.15. The same integration command against the self-contained executable completed all 17 checks with 12 captures at 96 DPI."
+    },
+    {
+      "command": "dotnet build desktop/CaseProof.Desktop/CaseProof.Desktop.csproj -c Release --artifacts-path $OUT -p:NuGetAudit=false",
+      "exit_code": 0,
+      "result": "No warnings or errors. No claim of a NuGet vulnerability audit."
+    },
+    {
+      "command": "pwsh -NoProfile -File desktop/qa/verify_workbench.ps1 -DesktopExe $EXE -PythonExe $PYTHON -OutputDirectory $OUT -StartupTimeoutSeconds 120 -VerifyRedesign -CompareStoredRuns",
+      "exit_code": 0,
+      "result": "17 checks and 12 captures at 96 DPI on the integrated build before stricter CSV parsing."
+    },
+    {
+      "command": "pwsh -NoProfile -File desktop/qa/verify_workbench.ps1 -DesktopExe $EXE -PythonExe $PYTHON -OutputDirectory $OUT -StartupTimeoutSeconds 120 -Scenario CsvReview",
+      "exit_code": 0,
+      "result": "Final Release. Prevented overwrite and a rider interval of zero days. Only the confirmed preview reached evaluation."
+    },
+    {
+      "command": "node demo/stageshow/render.mjs $KIT $OUT film",
+      "exit_code": 0,
+      "result": "Both layouts, five marks, bounds, label area and bar scale."
+    },
+    {
+      "command": "node demo/stageshow/check-motion.mjs $KIT $OUT",
+      "exit_code": 0,
+      "result": "Virtual time, 60 steps per second. Recording fidelity is a separate check."
+    },
+    {
+      "command": "node $KIT/scripts/film.mjs (landscape --slow 8, earlier live rehearsal)",
+      "exit_code": 2,
+      "result": "Layout checked. Wall-clock motion sampling inconclusive, maximum gap 206.3 ms."
+    },
+    {
+      "command": "node $KIT/scripts/film.mjs (portrait --states --slow 5, earlier live rehearsal)",
+      "exit_code": 2,
+      "result": "Layout checked. Wall-clock motion sampling inconclusive, maximum gap 506.0 ms."
+    },
+    {
+      "command": "Local baseline /api browser driver",
+      "exit_code": 1,
+      "result": "The Chrome workflow and DB assertions passed. Windows held the temporary server log during cleanup (WinError 32). The temporary folder was removed after process exit."
+    },
+    {
+      "command": "Local /v1 browser driver for browserProbe and csvRevisionProbe",
+      "exit_code": 0,
+      "result": "Chrome with Node Playwright, disposable server. Lost response, original recovery, rejection and linked correction, separate approvals, CSV and stale-draft checks."
+    },
+    {
+      "command": "Local /v1 response timing driver",
+      "exit_code": 0,
+      "result": "Reopening the same draft while saving disabled the old PASS in either response order. Another request remained selected and no submit was sent."
+    },
+    {
+      "command": "Local SQLite profile across the base version and this implementation",
+      "exit_code": 0,
+      "result": "Previous approval evidence and exact replay retained. Old reports showed NOT_RECORDED. A new report showed 12. The earlier server did not interpret the new coverage format."
+    },
+    {
+      "command": "Local normalized preview corpus with Release assembly and web handlers",
+      "exit_code": 0,
+      "result": "Harbor, Orchard and Lantern. Seven valid and eleven invalid inputs agreed. Three registered templates matched after server normalization."
+    },
+    {
+      "command": "node scripts/check_evidence_labels.cjs (before fixture repair)",
+      "exit_code": 1,
+      "result": "Test DOM lacked getAttribute."
+    },
+    {
+      "command": "node scripts/check_evidence_labels.cjs (after fixture repair)",
+      "exit_code": 0,
+      "result": "Source eligibility remained distinct from approval eligibility."
+    },
+    {
+      "command": "Local Chrome to self-contained Windows CSV exchange on one disposable profile",
+      "exit_code": 0,
+      "result": "Chrome saved the 12-day Harbor assessment at revision 2. Windows read the edited browser template (10 days, normalized UTC), creating a failure at revision 3. A history read blocked earlier submission. Chrome assessed the Windows template at revision 4 and compared 10 with 12. No submit."
+    },
+    {
+      "command": "Node Playwright csvRevisionProbe in Chrome with forced colors before CSS fix",
+      "exit_code": 1,
+      "result": "Both 10-day and 12-day fills had the same background as the track and no visible border."
+    },
+    {
+      "command": "Node Playwright csvRevisionProbe after CSS fix and focused high-contrast screenshots",
+      "exit_code": 0,
+      "result": "Verified dark review and comparison at 1280px and light comparison at 390px. At 320px a saved zero remained labeled with a zero-width fill. System color emulation only."
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q tests/browser tests/v1/test_workspace.py --tb=short -rs --junitxml=$RUN/colors-tests.xml",
+      "exit_code": 0,
+      "result": "After the forced-colors stylesheet and probe update, 14 passed, 6 skipped, 1 warning. No socket initialization retries."
+    }
+  ],
+  "limitations": [
+    "scripts.windows_checks is an initialization-only workaround for Windows WinError 10014. It does not replay requests or rerun assertions.",
+    "No local PostgreSQL 17 admin connection or psycopg. No NumPy or Python Playwright in this environment. Symbolic link creation requires privileges not present here.",
+    "No screen-reader, Windows high-DPI or external human evaluation. Local browser measurements and virtual motion checks cannot certify accessibility or other devices.",
+    "An owner able to rewrite a report and its local checksum can leave some candidate details inconsistent. No independent attestation of the original case input.",
+    "The saved-run preview and comparison are limited to synthetic data. Demo approval triggers neither a real claim decision nor deployment."
+  ],
+  "corrections": [
+    "Missing route and response schema, mismatched saved reports, old page snapshots, stale authorization under a write lock and mixed-format restore were checked against failing cases before correction.",
+    "The initial WPF chooser tests could create synthetic files with a default name. The two identified QA files were moved into the private run folder. Export now requires an explicit new name.",
+    "An early browser timing driver released routes too soon. A controlled response wrapper then verified the late GET with real server responses.",
+    "Motion observers flagged a 6.6 px action-label width change. Fading the label exposed low-contrast frames. The final button switches readable colors and text together while retaining the press motion.",
+    "The evidence-label fixture lacked getAttribute. The Node check failed before adding that DOM method and passed afterward with identical assertions."
+  ],
+  "static_review": {
+    "python": {
+      "commands": [
+        "ruff check",
+        "ruff format --check"
+      ],
+      "changed_files": 25,
+      "new_files": 11,
+      "base_diagnostics": 63,
+      "current_diagnostics": 54,
+      "base_format": 12,
+      "current_format": 10,
+      "all_exit": [
+        1,
+        1
+      ],
+      "new_exit": [
+        0,
+        0
+      ],
+      "scope": "Comparison uses the same previously existing paths. New files are included only in the current counts."
+    },
+    "javascript": {
+      "command": "biome check",
+      "changed_files": 15,
+      "new_files": 6,
+      "existing_errors_before_after": [
+        10,
+        10
+      ],
+      "existing_warnings_before_after": [
+        3,
+        3
+      ],
+      "template_literal_info_before_after": [
+        103,
+        148
+      ],
+      "all_exit": 1,
+      "new_exit": 0,
+      "scope": "JS, JSX/TSX and Node scripts. Nine formatting differences and one import ordering error. New files have seven informational suggestions."
+    },
+    "ui": {
+      "command": "impeccable detect --json",
+      "exit_code": 2,
+      "findings": {
+        "low_contrast": 2,
+        "cramped_padding": 8,
+        "dark_glow": 1,
+        "repeating_stripes": 1,
+        "selected_row": 1
+      },
+      "scope": "Heuristic HTML and CSS review. Two low-contrast flags at web v1 HTML lines 131 and 177 were checked against computed colors in the live interface.",
+      "observed_minimum_ratios": {
+        "return_to_queue": 4.8,
+        "cancel_new_draft": 13.421
+      }
+    },
+    "secrets": {
+      "command": "gitleaks dir . --redact=100",
+      "exit_code": 1,
+      "scope": "Earlier isolated candidate. 24 pre-existing lines matched against the base source. 17 SHA-256 entries, 7 synthetic idempotency examples. No secret strings reproduced here."
+    },
+    "dependencies": {
+      "command": "trivy fs --offline-scan --skip-db-update --skip-java-db-update --skip-check-update --scanners vuln,misconfig .",
+      "exit_code": 0,
+      "scope": "Offline database and embedded checks. One Dockerfile, no misconfiguration finding. Root scan identified zero language files, so byte-identical copies of the five Python locks were scanned under requirements.txt names. No vulnerability matches. License detection was skipped.",
+      "database_utc": "2026-12-26T13:10Z",
+      "notes": "The scanner used local embedded policy checks because an external policy cache was unavailable.",
+      "python_lock_counts": {
+        "requirements-browser.lock": 40,
+        "requirements-dev.lock": 36,
+        "requirements-evaluation.lock": 37,
+        "requirements-postgres.lock": 39,
+        "requirements.lock": 15
+      }
+    },
+    "patterns": {
+      "command": "semgrep scan --config $RUN/release-guard.yml --metrics=off --error",
+      "exit_code": 0,
+      "scope": "Six targeted local rules, 51 distinct Python, JS/TS and C# paths. Two initial per-file timeouts cleared on targeted 90-second-budget checks. Rechecked files changed later. No matches. This is not a comprehensive audit."
+    },
+    "ci": {
+      "command": "actionlint .github/workflows/ci.yml",
+      "exit_code": 0
+    },
+    "container": {
+      "command": "hadolint Dockerfile",
+      "exit_code": 1,
+      "finding": "Existing DL3025 at line 23 (HEALTHCHECK CMD). Dockerfile unchanged."
+    }
+  },
+  "source_hash_scope": "SHA-256 of changed implementation, tests, docs and assets from the Git index, with LF for text per .gitattributes. Excludes this report, VALIDATION.md and the source manifest to avoid circular references. The release manifest covers the full distribution.",
+  "intermediate_tree_before_report": "e7b65d97b9305e7f2e4c3889ce7a281a61747868",
+  "report_created_utc": "2026-12-26T20:02:44Z",
+  "report_updated_utc": "2026-12-26T20:18:49Z",
+  "source_sha256": [
+    [
+      "749acbb020e27f10ff66535077734ed51b9ae55484814768a036bcc3b02a5947",
+      "CHANGELOG.md"
+    ],
+    [
+      "37f6abb8ad730c1cba8fa0ea31ff4d160c5247b59159894c6a65d1f3021da256",
+      "README.md"
+    ],
+    [
+      "9861994ee62b9b03a6f77701e23bcd3166b5d82ba719f9aef2758b60cc2c7d93",
+      "START_HERE.md"
+    ],
+    [
+      "dc928d9116e1e843d0b99fa4ca489d7faae61a5abd74c9a8a782a5daaccbed3f",
+      "VERIFY_PACKAGE.py"
+    ],
+    [
+      "8cc3b2a5f933a156aed636b37b43efc2cec9e89352197b0dbc7d8a7d686e5b3b",
+      "contracts/README.md"
+    ],
+    [
+      "f23e2e7748dea5df797e07e82b4bb5c23f55c840bf20e699ac58bd7537218f6e",
+      "contracts/evaluation-day-comparison-v1.schema.json"
+    ],
+    [
+      "be1fbde1e64e5e7d5ccaf6cddebf45dd057925deab4a399a8506799d300b469f",
+      "contracts/examples/index.json"
+    ],
+    [
+      "8163b6ac80f382173e811e680ba0146bf506751e69877fa3d852b60dcf78a271",
+      "contracts/examples/run-day-comparison-v1-invalid.json"
+    ],
+    [
+      "ce311c138777c646510a6c5260a79d0ddc04acc6addf67b7924697aea7c68555",
+      "contracts/examples/run-day-comparison-v1.json"
+    ],
+    [
+      "bf35033e40c3d6683e408322fd70a8e2554835402cd21c03bdd6a18f144073fa",
+      "demo/stageshow/REHEARSAL.md"
+    ],
+    [
+      "ed2ac183d250e6fd9fb4f817ec573b288d770ddde6578c1f9e7ead7f6241d2dc",
+      "demo/stageshow/Review.tsx"
+    ],
+    [
+      "2b70759a06e1cc1b8ac4c288777de2706477817254a3ca527025f57448399053",
+      "demo/stageshow/check-motion.mjs"
+    ],
+    [
+      "358abcb6bb3bd0a96e5864da3c437070926eabbdb0de26e65c50a3db610d1db2",
+      "demo/stageshow/render.mjs"
+    ],
+    [
+      "74adc578fa197ba248ba32cfee93a909b30d7b6cde8aa6413cd52814b81fafcb",
+      "demo/stageshow/review.css"
+    ],
+    [
+      "cbbe800ed32821a6e726e45117d42e1345a61128876a9129619b6e10567b378e",
+      "desktop/CaseProof.Desktop/CaseReviewPresentation.cs"
+    ],
+    [
+      "ac4683e84d516dc95724f8631551145ebade2e348cea0640373312ab25fe2f2e",
+      "desktop/CaseProof.Desktop/ComparedDays.cs"
+    ],
+    [
+      "1edfe7bc1a4afe8442cc9cf651c466ee8a86a65a3061c7406c1795b8fa9a02b4",
+      "desktop/CaseProof.Desktop/CorrectionNavigation.cs"
+    ],
+    [
+      "418fb727f6f0aeb2e6711d41eb9cc6965b9747c617220a9b577d82299efdeb7f",
+      "desktop/CaseProof.Desktop/CsvReviewWindow.xaml"
+    ],
+    [
+      "26f6f655dc809ced5ce32eede9aed62abfa7fd6a389aaa884b4af4766eb8b61d",
+      "desktop/CaseProof.Desktop/CsvReviewWindow.xaml.cs"
+    ],
+    [
+      "1aa71bb06021b19c878ae29e126c60642296e710ac7929d08ec7d02e23034ec7",
+      "desktop/CaseProof.Desktop/CsvWorkflow.cs"
+    ],
+    [
+      "a6f21c3c0f5dcbea7383c8a1f0068dddc80282df7837f4d6b43e10da07375691",
+      "desktop/CaseProof.Desktop/EvaluationInputs.cs"
+    ],
+    [
+      "ec617f1fe94e5f3cd95d0f3081392bc72e52b598119028b6039d803abad6c465",
+      "desktop/CaseProof.Desktop/MainWindow.xaml"
+    ],
+    [
+      "e7382c00814751092471e079f134ac7cf68210edadca4278a75ce3c943051e91",
+      "desktop/CaseProof.Desktop/MainWindow.xaml.cs"
+    ],
+    [
+      "6b90af14c29fd03fb53974765fd58944cda4f191d351d02aa6ebca060d581402",
+      "desktop/CaseProof.Desktop/SavedComparison.cs"
+    ],
+    [
+      "08874b8a7bfb4f7dc35bd4a248e4a75245c25c5b0d1da6dc7f1d816653983820",
+      "desktop/CaseProof.Desktop/StoredEvaluation.cs"
+    ],
+    [
+      "52eb85db5d57d48c8941b701ba216a2c6d18eaa9d6a6d6b556801692ac1e4574",
+      "desktop/CaseProof.Desktop/Theme.xaml"
+    ],
+    [
+      "8ddd056b688d9799ceecbd6fb9f7ea91074c93288ce2b19251bf1a041c921cea",
+      "desktop/CaseProof.Desktop/WorkspaceClient.cs"
+    ],
+    [
+      "66203d48a13d79cee872fb5f319e50dfbcedb67389d249e32b2ba744a2632c6f",
+      "desktop/CaseProof.Desktop/WorkspaceDialogs.cs"
+    ],
+    [
+      "d1f41f5d494639b2061cd4400ce93bc8f32232078edb5b4fd2de71c0805b524a",
+      "desktop/README.ko.md"
+    ],
+    [
+      "9ca0fe46ae10615c29f72837ba0ae67fd03f572985996e62f8114e18a22ec847",
+      "desktop/qa/fixture.py"
+    ],
+    [
+      "af945b4d442ca3670a52509e0a093fd7e142ff7f78d55082b9c709bbeb403c85",
+      "desktop/qa/verify_workbench.ps1"
+    ],
+    [
+      "a4883e8b7adacb5b5db1d133dcd1a08b032c0504a204a43b5a3a3a4582cf3961",
+      "docs/CHANGE_LIST_PAGINATION.md"
+    ],
+    [
+      "9f45bdb2de3e3d98dcef7dadf5a0fbbf233a6f85461d7f55a0bd4909b9a85b58",
+      "docs/CSV_PREVIEW.md"
+    ],
+    [
+      "dd218e4c4b7640de4250f112b7a4df23717fd5b7b25fef6d1086d0ca5eae3ae2",
+      "docs/DAY_COMPARISON.md"
+    ],
+    [
+      "a9784a1a447159bd9cfb5d03757e3bc5e15b7dfef55e1c715d58d03aa63cbbb5",
+      "docs/G2_POSTGRES.md"
+    ],
+    [
+      "7c1aabf82522cdede4f49f2ecae951e478986b5d51da0fe35e9833a43f750a32",
+      "docs/G4_WORKSPACE.md"
+    ],
+    [
+      "6789db86641c7eef8cb2240bd35576e53807a2503f68c72d02888ca946c0d8fc",
+      "docs/PUBLISHING.md"
+    ],
+    [
+      "103deef48ffbc873983550ec9ded49e7feffa5e94fd499c16c3f0a7038758df2",
+      "docs/REQUEST_RECONNECT.md"
+    ],
+    [
+      "f19bcfad6d928a9df5998f33fa9abf1aa29e6452fca930655e619fc2d3ce06ec",
+      "docs/RUN_COMPARISON.md"
+    ],
+    [
+      "492a5108eb8393478baccfb67939ac7d3f1f301bb1cadcf0ad68f52daf186209",
+      "docs/STATUS.md"
+    ],
+    [
+      "78457b04598cd8e3c0da2dbd33f7e929e2b093f8e545a27d9ddc188a2e4a45a1",
+      "docs/VISUAL_DESIGN.md"
+    ],
+    [
+      "abdc2e67f5882e475b641d939691dcb0d8b946cce5392bd39036ea57e326970d",
+      "docs/api/v1-openapi.json"
+    ],
+    [
+      "2bfbad8cc6b2e2c85eff7efa41e3b1546bdaff3bea11e84fb0bb2265c0b053dc",
+      "docs/demo/compact-start.png"
+    ],
+    [
+      "88ccc90415c9c20f56a488330da07ec71947e61d5b1f7fe75d6f8cd622e56624",
+      "docs/demo/compact.gif"
+    ],
+    [
+      "225c732cfa3a62c6aec5a5f5a7515ed4e0bfff9f30622c962568adc61aee023d",
+      "docs/demo/compact.mp4"
+    ],
+    [
+      "1b83cc7264f68d5171a9d8ca2ff3907798c0b7c029e7a9e28da7aed485b50419",
+      "docs/demo/compact.png"
+    ],
+    [
+      "fe4a031573293da2574a565a36d97a52e8b4059565b012d854c0c6dca3bcd129",
+      "docs/demo/index.html"
+    ],
+    [
+      "1ea68aa5a94783ac659ba85e4ecf4a7a2d92a80821c9b37dd2850cc854c1ec5b",
+      "docs/demo/wide-start.png"
+    ],
+    [
+      "ce763fd2048df0ba283299f4bc3f761b836bd50718e00df3b6f43668cdf595b5",
+      "docs/demo/wide.gif"
+    ],
+    [
+      "68d7d734fcdc8b4ea6405ab6b46768707413f8e878a0dc1e202bf3e6ae46735d",
+      "docs/demo/wide.mp4"
+    ],
+    [
+      "6e9bf656938226d89812a6da138c9a2f0531c9b61e22bc4609be653cedd9271c",
+      "docs/demo/wide.png"
+    ],
+    [
+      "84b6e1d77f859bd1c548b9c84f349a609da7406440b5f6d3cf2be22d58985133",
+      "docs/images/web-comparison-mobile.png"
+    ],
+    [
+      "72ecbd18718f79eade7e51656888576131c5e23e3ae21a869647479068ab9f9b",
+      "docs/images/web-comparison.png"
+    ],
+    [
+      "bd47a7fb5a324415db30c610900b43581473600e4a423ef8241c8517b7c33ac7",
+      "docs/images/web-csv.png"
+    ],
+    [
+      "1b7888ddda2ef034ee80bba07261aab80261145799b701bfe6e742a1cd9961ee",
+      "docs/images/web-decision.png"
+    ],
+    [
+      "dcd18f1378f86c17207e6e39774a11fb42fa14cd0481fdaca5d2c1fea35ba879",
+      "docs/images/web-mismatch.png"
+    ],
+    [
+      "fc750fd833dd38a150b188d8bd4a2527f219179ad1dc74785eb931593a2a9af2",
+      "docs/images/web-queue.png"
+    ],
+    [
+      "42ef41602cae9313585cf79e8d98b61ba3feb3b7548558f36aebb72cbe752a4d",
+      "docs/images/web-review-mobile.jpg"
+    ],
+    [
+      "4d77b658046b64f505641c2bbbf009d31c2449cd22858ffe5a1a1e91ec11cf96",
+      "docs/images/web-review.jpg"
+    ],
+    [
+      "ac4e9ceb434c75521280b9d36d28e7c66d1d3414078c1b36330212ec3a67b18c",
+      "docs/images/web-sign-in.png"
+    ],
+    [
+      "11664d32b1c018eb5a852061fe118a5fda7f26dc9cbef493c01e8c1d05e0298a",
+      "docs/images/windows-case-review.png"
+    ],
+    [
+      "234491a8a598e3834da64ec88bfbb9c41b6e0df5560890f3444e7371a9e509a6",
+      "docs/images/windows-comparison.png"
+    ],
+    [
+      "1bba8ffa859dddada3c8e496a5a46a09b2a00589650cb9f241c0de9b0eae64e3",
+      "docs/images/windows-csv.png"
+    ],
+    [
+      "f7b30fd799c6d555109d8faf9d7ad00bc274ea8e50e5ec4515524bbad206e9bb",
+      "docs/images/windows-harbor-preview.png"
+    ],
+    [
+      "70c3752557d12519ffec743fe9bc17ab51aa4f7f49616a76eeece1d1aa23a8db",
+      "docs/images/windows-inline-review.png"
+    ],
+    [
+      "fadc1361459035860c5ded7a8fd5563eb0ce625f4f737cb6bf5b3d0d6f6bf410",
+      "docs/images/windows-queue.png"
+    ],
+    [
+      "29ac64947f67cb7fded8128f0bac896b9670ee945acd24284b42d4f83f5c3085",
+      "docs/images/windows-sign-in.png"
+    ],
+    [
+      "ba13cc26e2a09d5d6be00d80d0733dc3b466e87c204aeb5f942b95fa76d85615",
+      "docs/operations/RECOVERY.md"
+    ],
+    [
+      "ebe03c31fcb8f0450844b1bf07cf52d123bc5bf47cd9db86865e0e8afb27f57a",
+      "prebuild/02_IMPLEMENTATION_PLAN.md"
+    ],
+    [
+      "e3aa192a2dee9c6a60d91181925435a381ed49106351b0cef857ac44210ce1f8",
+      "scripts/check_case_review.cjs"
+    ],
+    [
+      "ac8884c916d981ac37de6620af11f011cc6c801e6a650263a5b6231f7c3b9630",
+      "scripts/check_comparison_browser.cjs"
+    ],
+    [
+      "c807dbbc8c1be3e7b8799a6a867673d823d2061c7d5631f99c45574800170ded",
+      "scripts/check_correction_flow.cjs"
+    ],
+    [
+      "b5261eae98372730926493747bf7fd69ed528e87aeb8911a67e0079cef088d11",
+      "scripts/check_csv_workbench.cjs"
+    ],
+    [
+      "97bf17cb39bc2b108d6cf3d0a0e761ea0008a42f2b87363cce225123ffd456be",
+      "scripts/check_decision_flow.cjs"
+    ],
+    [
+      "fea1f094de09798482ce9b3ae3c46b5a99cbc2db7dcce8258337214d393906ec",
+      "scripts/check_distribution.py"
+    ],
+    [
+      "2faf691854549319c71d4b0cbae3b65f6aef2d699ebfc493931678d2e8c321ac",
+      "scripts/check_evaluation_refresh.cjs"
+    ],
+    [
+      "d0372d7d0327fbf0d102258f0e622542d6c2a71a8b2560c9adf77b49a6ced072",
+      "scripts/check_evidence_labels.cjs"
+    ],
+    [
+      "776d5dc39cf0fbb14db914358af9c45e567c29bc6e038c6e5ad111f070deb5b5",
+      "scripts/check_recovery_target.cjs"
+    ],
+    [
+      "74eed5bf6c43c9ccb9f7be8905b0712ef3b6356409fd68b31573e3b591d8c3a8",
+      "scripts/check_run_comparison.cjs"
+    ],
+    [
+      "de8403ac3cebcb2520cfa2d3ffe39eaa1b80355a0b44ca743244a7a3a350b9b7",
+      "scripts/check_submit_flow.cjs"
+    ],
+    [
+      "49cf0ffe19965961930defe7641993df33ed0dbca5c11e21048dc3cdddfd1d11",
+      "scripts/v1_ui_probe.js"
+    ],
+    [
+      "2a94fb4ac518b6864b0722354460ec4f2d2c8dda6bb904641ce1e57a1401080b",
+      "service/api/report_responses.py"
+    ],
+    [
+      "6e1a4f91c70c789a726fb73fc757fc66bbb362e7dbfbd98b1c9150d204a65d5f",
+      "service/api/v1.py"
+    ],
+    [
+      "b88b7caf90d226c365c1787dba7a62f7f96a9f662119ec32ef7a7295ba78c96c",
+      "service/auth.py"
+    ],
+    [
+      "bb3419836a61d3c8915702cfedcf7138cee7c92a4955ee3f5691de7ae01e9e39",
+      "service/commands.py"
+    ],
+    [
+      "a4e549c137c81dba128eaee72e5b4639df3b648c7fdb70c396721aad50da772a",
+      "service/evaluation/coverage.py"
+    ],
+    [
+      "ba28db7024cbc75e86e96aa2f4279f475f46c238ed6c2d7651c7d779bcf71492",
+      "service/evaluation/day_comparison.py"
+    ],
+    [
+      "37c1087548331e0118cf2d373353f2e76beace8789a17e7114f78d77cb35eed8",
+      "service/evaluation/runner.py"
+    ],
+    [
+      "30d1d7ad1f92c030840687efba94af61d228abaa9ec8d918f2c46dda8abb6089",
+      "service/recovery.py"
+    ],
+    [
+      "6e5d6910c42ff30f54c6b3d134126d0927198a1d7a2555d18269c3d7c80353ea",
+      "service/repositories.py"
+    ],
+    [
+      "407639f5829ffadcf8c3658f80fd15f86f3afd911be6523ce9bf20e7d8a5d979",
+      "service/static/v1.css"
+    ],
+    [
+      "737d0f92137332dedfa8a860e80fef97d1324738bf52a8a3c3e74f480d5f256d",
+      "service/static/v1.html"
+    ],
+    [
+      "4334368245d443cc51a7907bdcd4d2ff4fba0f654169c1ff9862e41cc5c4c6a1",
+      "service/static/v1.js"
+    ],
+    [
+      "622376137e67b591d41c08c9a71cc9383e0fd5485eaac1d789c00a4d7eec1e36",
+      "service/workspace.py"
+    ],
+    [
+      "d5963a6aa1b3361de1118136937dfdb7aad1831497705d96b6dfd461c7fbe3fd",
+      "tests/browser/test_case_review.py"
+    ],
+    [
+      "672b229a4046c0a96101271fd1526877fd228a537bc661fb074d033d66250466",
+      "tests/operations/test_mixed_report_restore.py"
+    ],
+    [
+      "d184088a541106dd14934c7f8cb3a151034244480b28696690108c874b201b3c",
+      "tests/operations/test_saved_report_recovery.py"
+    ],
+    [
+      "c620bc53051cb3091cbd0a0c75f715a891533f8fb1682d3b45a3fffffc118fc8",
+      "tests/postgres/test_authorization_wait_pg.py"
+    ],
+    [
+      "eed46e98d7e15636de9a424a87a026987d9ff7bbeba411e79e81d2374bd42c34",
+      "tests/postgres/test_page_snapshot_pg.py"
+    ],
+    [
+      "7733f79f5121aa70f19ab89dc098c8d3bff7029249afcdd22023557cac391d7a",
+      "tests/postgres/test_release_cancellation.py"
+    ],
+    [
+      "0e7d5e0de68f24e8628ae508182e93ed4d88531e3db22fca4c03da62858c7da5",
+      "tests/test_package_inventory.py"
+    ],
+    [
+      "9bb0f9a823e92baa3531782043a92386d38d673d1142e2964fd11179b2eafc91",
+      "tests/test_source_workspace.py"
+    ],
+    [
+      "e0de535048cf5e0104b2b10e17feb82e29c1a9e83421f9bedbf82fe3970bd90c",
+      "tests/v1/test_authorization_wait.py"
+    ],
+    [
+      "fead3c8365d7ed8f40440048291c806d6b8357b7687b24fcf0ad43a0670f37f9",
+      "tests/v1/test_day_comparison.py"
+    ],
+    [
+      "5f6e3eeeafe21f4c0a1debdb9c2adef1c543698dd6196f073cd188f5087c50dd",
+      "tests/v1/test_http.py"
+    ],
+    [
+      "58f1ba8456fdc080c64d2bd0f1686a334a043744a2ec4f6a4d888c97cbd63e27",
+      "tests/v1/test_page_reads.py"
+    ]
+  ],
+  "full_suite_runs": [
+    {
+      "command": "python -m scripts.windows_checks pytest -q --tb=short -rs --junitxml=$RUN/pytest-results.xml",
+      "timing": "intermediate",
+      "exit_code": 0,
+      "passed": 1177,
+      "subtests_passed": 22,
+      "skipped": 483,
+      "skips_by_area": {
+        "browser": 6,
+        "evaluation": 2,
+        "postgres": 473,
+        "test_package_inventory": 2
+      },
+      "failed": [],
+      "warnings": 3,
+      "windows_socketpair_initialization_retries": 0,
+      "seconds": 661.13
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q --tb=short -rs --junitxml=$RUN/release-results.xml",
+      "timing": "after input coordination",
+      "exit_code": 1,
+      "passed": 1176,
+      "subtests_passed": 22,
+      "skipped": 483,
+      "skips_by_area": {
+        "browser": 6,
+        "evaluation": 2,
+        "postgres": 473,
+        "test_package_inventory": 2
+      },
+      "failed": [
+        "test_current_source_eligibility_label"
+      ],
+      "warnings": 3,
+      "windows_socketpair_initialization_retries": 0,
+      "seconds": 606.71
+    },
+    {
+      "command": "python -m scripts.windows_checks pytest -q --tb=short -rs --junitxml=$RUN/verified-results.xml",
+      "timing": "after DOM fixture repair",
+      "exit_code": 0,
+      "passed": 1177,
+      "subtests_passed": 22,
+      "skipped": 483,
+      "skips_by_area": {
+        "browser": 6,
+        "evaluation": 2,
+        "postgres": 473,
+        "test_package_inventory": 2
+      },
+      "failed": [],
+      "warnings": 3,
+      "windows_socketpair_initialization_retries": 0,
+      "seconds": 489.4
+    }
+  ],
+  "warnings": [
+    "Starlette TestClient deprecation notice",
+    "SQLAlchemy table dependency cycle during migration metadata checks (twice)"
+  ],
+  "bridge": {
+    "approvalEvidenceIdentical": true,
+    "readerBefore": "NO_SAVED_COVERAGE",
+    "legacyDays": "NOT_RECORDED",
+    "replayed": true,
+    "newDays": 12,
+    "storageVersions": {
+      "1": 2,
+      "2": 1
+    },
+    "quarantine": true,
+    "verifiedRows": {
+      "evaluation_coverage": 3,
+      "evaluation_run": 3,
+      "decision_note": 2,
+      "change_transition": 8,
+      "change_revision": 8,
+      "audit_event": 8,
+      "idempotency_record": 8,
+      "assessment": 1,
+      "approval_envelope": 1
+    },
+    "seconds": 20.91
+  },
+  "browser": {
+    "lighthouse": [
+      {
+        "version": "13.6.0",
+        "scope": "mobile simulation, local /v1 login, no tokens",
+        "timestamp": "2026-12-26T17:57:46.986Z",
+        "accessibility": 1,
+        "performance": 0.95,
+        "warnings": [],
+        "failedChecks": [],
+        "lcpMs": 1596.9087,
+        "cls": 0,
+        "tbtMs": 219.5
+      },
+      {
+        "version": "13.6.0",
+        "scope": "mobile simulation, local /v1 login, no tokens",
+        "timestamp": "2026-12-26T19:38:43.481Z",
+        "accessibility": 1,
+        "performance": 0.74,
+        "warnings": [],
+        "failedChecks": [],
+        "lcpMs": 1368.28,
+        "cls": 0,
+        "tbtMs": 1404.0
+      }
+    ],
+    "measured_controls": 25,
+    "measured_control_states": 76,
+    "minimum_text_contrast": 4.8,
+    "minimum_focus_contrast": 4.899,
+    "inline_state_axe": [
+      {
+        "state": "login",
+        "w": 1440,
+        "width": 1440,
+        "issues": []
+      },
+      {
+        "state": "small login",
+        "w": 320,
+        "width": 320,
+        "issues": []
+      },
+      {
+        "state": "manual",
+        "w": 320,
+        "width": 320,
+        "issues": []
+      },
+      {
+        "state": "csv",
+        "w": 390,
+        "width": 390,
+        "issues": []
+      }
+    ]
+  },
+  "windows": {
+    "self_contained_checks": 17,
+    "screenshots": 12,
+    "tested_dpi": [
+      96
+    ],
+    "separate_touch_bounds": 37,
+    "minimum_control_size_dip": 60.0
+  },
+  "demo": {
+    "scene_starts_zero_based": [
+      0,
+      74,
+      154,
+      176,
+      243
+    ],
+    "motion": {
+      "clock": "virtual",
+      "hz": 60,
+      "status": "no-issues-detected",
+      "mode": "motion",
+      "stages": [
+        {
+          "width": 960,
+          "marks": [
+            "mismatch",
+            "edit",
+            "evaluate",
+            "passed",
+            "submitted"
+          ],
+          "coverage": {
+            "status": "complete",
+            "frames": 839,
+            "durationMs": 13966.66667,
+            "medianMs": 16.66667,
+            "maxGapMs": 16.66667,
+            "skippedGaps": 0,
+            "cameraFrames": 0,
+            "reasons": []
+          },
+          "findings": [],
+          "manual": [
+            "same-box content change: digits \"10\" changes text or drawing at 4.05s [edit]; inspect the transition in motion (geometry alone cannot judge it)",
+            "same-box content change: action-copy \"전체 사례 평가\" changes text or drawing at 6.40s [evaluate]; inspect the transition in motion (geometry alone cannot judge it)"
+          ]
+        },
+        {
+          "width": 360,
+          "marks": [
+            "mismatch",
+            "edit",
+            "evaluate",
+            "passed",
+            "submitted"
+          ],
+          "coverage": {
+            "status": "complete",
+            "frames": 839,
+            "durationMs": 13966.66667,
+            "medianMs": 16.66667,
+            "maxGapMs": 16.66667,
+            "skippedGaps": 0,
+            "cameraFrames": 0,
+            "reasons": []
+          },
+          "findings": [],
+          "manual": [
+            "same-box content change: digits \"10\" changes text or drawing at 4.05s [edit]; inspect the transition in motion (geometry alone cannot judge it)",
+            "same-box content change: action-copy \"전체 사례 평가\" changes text or drawing at 6.40s [evaluate]; inspect the transition in motion (geometry alone cannot judge it)"
+          ]
+        }
+      ],
+      "errors": [],
+      "manualReviewRequired": true,
+      "exitCode": 0
+    },
+    "playback": {
+      "browser": "159.0.8154.113",
+      "records": [
+        {
+          "src": "compact.mp4",
+          "time": 14,
+          "waits": 0,
+          "total": 336,
+          "dropped": 0,
+          "corrupted": 0,
+          "visibility": "visible",
+          "reduce": {
+            "file": "compact.png",
+            "w": 720,
+            "h": 1200
+          },
+          "no-preference": {
+            "file": "compact.gif",
+            "w": 540,
+            "h": 900
+          }
+        },
+        {
+          "src": "wide.mp4",
+          "time": 14,
+          "waits": 0,
+          "total": 336,
+          "dropped": 0,
+          "corrupted": 0,
+          "visibility": "visible",
+          "reduce": {
+            "file": "wide.png",
+            "w": 1440,
+            "h": 756
+          },
+          "no-preference": {
+            "file": "wide.gif",
+            "w": 960,
+            "h": 504
+          }
+        }
+      ]
+    },
+    "encoded_media": {
+      "wide.mp4": {
+        "video": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1440,
+          "height": 756,
+          "duration": "14.000000"
+        },
+        "frames": 336,
+        "frame_durations_seconds": [
+          0.041667
+        ],
+        "max_pts_error_ms": 0.000333,
+        "ssim_yuv444p": {
+          "mean": 0.985223,
+          "minimum": 0.984665,
+          "min_frame": 78
+        },
+        "sha256": "68d7d734fcdc8b4ea6405ab6b46768707413f8e878a0dc1e202bf3e6ae46735d"
+      },
+      "wide.gif": {
+        "video": {
+          "codec_name": "gif",
+          "codec_type": "video",
+          "width": 960,
+          "height": 504,
+          "duration": "14.000000"
+        },
+        "frames": 168,
+        "frame_durations_seconds": [
+          0.08,
+          0.09
+        ],
+        "max_pts_error_ms": 3.333333,
+        "ssim_yuv444p": {
+          "mean": 0.980758,
+          "minimum": 0.980289,
+          "min_frame": 120
+        },
+        "sha256": "ce763fd2048df0ba283299f4bc3f761b836bd50718e00df3b6f43668cdf595b5"
+      },
+      "compact.mp4": {
+        "video": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 1200,
+          "duration": "14.000000"
+        },
+        "frames": 336,
+        "frame_durations_seconds": [
+          0.041667
+        ],
+        "max_pts_error_ms": 0.000333,
+        "ssim_yuv444p": {
+          "mean": 0.980797,
+          "minimum": 0.979913,
+          "min_frame": 76
+        },
+        "sha256": "225c732cfa3a62c6aec5a5f5a7515ed4e0bfff9f30622c962568adc61aee023d"
+      },
+      "compact.gif": {
+        "video": {
+          "codec_name": "gif",
+          "codec_type": "video",
+          "width": 540,
+          "height": 900,
+          "duration": "14.000000"
+        },
+        "frames": 168,
+        "frame_durations_seconds": [
+          0.08,
+          0.09
+        ],
+        "max_pts_error_ms": 3.333333,
+        "ssim_yuv444p": {
+          "mean": 0.976755,
+          "minimum": 0.97546,
+          "min_frame": 122
+        },
+        "sha256": "88ccc90415c9c20f56a488330da07ec71947e61d5b1f7fe75d6f8cd622e56624"
+      }
+    },
+    "ssim_method": "FFmpeg decoded frames versus the render PNGs in display order, YUV444P. Reference images at the output frame rate and size using Lanczos. A similarity observation, not an acceptance threshold.",
+    "original_button_contrast_by_width": {
+      "360": 7.77662,
+      "960": 7.77662
+    }
+  }
+}

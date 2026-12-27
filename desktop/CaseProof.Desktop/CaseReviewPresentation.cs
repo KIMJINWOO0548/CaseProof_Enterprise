@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -7,51 +8,85 @@ namespace CaseProof.Desktop;
 
 public partial class MainWindow
 {
-    private async Task<(Dictionary<string, JsonElement> Cases, string Notice)> ReadCaseCoverageAsync(
-        WorkspaceClient session, string path, string run)
+    private sealed record CaseFinding(string Summary, int? FirstDays, int? SecondDays, string Difference, string Notice,
+        string FirstLabel = "평가 결과 일수", string SecondLabel = "조항 기준")
     {
-        Dictionary<string, JsonElement> cases = new(StringComparer.Ordinal);
-        if (run.Length == 0) return (cases, "");
+        public bool HasDays => FirstDays is not null;
+        public int Scale => Math.Max(1, Math.Max(FirstDays ?? 0, SecondDays ?? 0));
+    }
+
+    private sealed record EvidenceSection(Dictionary<string, JsonElement> Cases, string Notice = "");
+    private EvidenceSection coverage = new([]);
+    private EvidenceSection days = new([]);
+
+    private async Task<EvidenceSection> ReadCaseEvidenceAsync(WorkspaceClient session, string path,
+        JsonElement run, string name, Func<JsonElement, JsonElement, Dictionary<string, JsonElement>?> validate)
+    {
+        if (run.ValueKind == JsonValueKind.Null) return new([]);
 
         try
         {
-            var coverage = await session.GetAsync($"{path}/evaluation-runs/{Uri.EscapeDataString(run)}/coverage", closing.Token);
-            if (coverage.Text("run_id") != run)
-                return (cases, "현재 평가와 일치하는 조항 근거를 확인하지 못했습니다. 새로고침하세요.");
-            if (coverage.Text("availability") != "AVAILABLE")
-                return (cases, "이 평가에 보관된 조항별 근거가 없습니다.");
-
-            foreach (var item in coverage.Field("cases").Items())
-                cases[item.Text("case_id")] = item;
-            return (cases, "");
+            var report = await session.GetAsync(path, closing.Token);
+            if (report.Text("run_id") == run.Text("id") && report.Text("availability") == "UNAVAILABLE")
+                return new([], $"이 평가에 보관된 {name}가 없습니다.");
+            return validate(run, report) is { } verified
+                ? new(verified) : new([], $"저장된 평가와 {name}가 일치하지 않습니다. 새로고침하세요.");
         }
-        catch (WorkspaceException error) when (!error.Unauthorized)
+        catch (WorkspaceException error) when (error.Status == HttpStatusCode.NotFound)
         {
-            return (cases, Explain(error.Code, "조항 근거 조회에 실패했습니다. 새로고침으로 다시 확인하세요."));
+            return new([], $"서버에서 이 평가의 {name}를 제공하지 않습니다.");
         }
-        catch (HttpRequestException)
+        catch (WorkspaceException error) when (!error.Unauthorized && error.Status != HttpStatusCode.Conflict)
         {
-            return (cases, "조항 근거를 불러오지 못했습니다. 연결을 확인하고 새로고침하세요.");
+            return new([], Explain(error.Code, $"{name}를 불러오지 못했습니다. 새로고침하세요."));
+        }
+        catch (Exception error) when (error is HttpRequestException or JsonException)
+        {
+            return new([], $"{name}를 읽을 수 없습니다. 연결을 확인하고 새로고침하세요.");
         }
         catch (TaskCanceledException) when (!closing.IsCancellationRequested)
         {
-            return (cases, "조항 근거 응답 시간이 지났습니다. 새로고침하세요.");
+            return new([], $"{name} 응답 시간이 지났습니다. 새로고침하세요.");
         }
+    }
+
+    private CaseFinding DescribeResult(JsonElement result)
+    {
+        days.Cases.TryGetValue(result.Text("case_id"), out var item);
+        if (item.Text("status") == "AVAILABLE")
+        {
+            var delta = item.Number("delta_days");
+            var summary = delta switch
+            {
+                > 0 => $"기준보다 {delta}일 깁니다.",
+                < 0 => $"기준보다 {-delta}일 짧습니다.",
+                _ => "조항의 기준 일수와 일치합니다."
+            };
+            return new(summary, item.Number("actual_days"), item.Number("expected_days"), $"{delta:+0;-0;0}일", "");
+        }
+        var fallback = result.Text("verdict") switch
+        {
+            "FAIL" => "평가 결과가 조항의 기준과 다릅니다.",
+            "PASS" => "평가 결과가 조항의 기준과 일치합니다.",
+            _ => Explain(result.Text("error_code"), "평가를 완료하지 못해 판정을 보류했습니다.")
+        };
+        var notice = item.Text("status") == "NOT_RECORDED" ? "이 평가에는 일수가 기록되지 않았습니다." : days.Notice;
+        return new(fallback, null, null, "—", notice);
     }
 
     private CaseRow CreateCaseRow(JsonElement data)
     {
         var id = data.Text("case_id");
         var code = data.Text("verdict");
-        caseCoverage.TryGetValue(id, out var coverage);
-        var rule = coverage.Text("selected_rule_id");
-        var candidate = coverage.Field("candidates").Items()
+        coverage.Cases.TryGetValue(id, out var detail);
+        var rule = detail.Text("selected_rule_id");
+        var candidate = detail.Field("candidates").Items()
             .FirstOrDefault(item => rule.Length > 0 && item.Text("rule_id") == rule && item.Flag("eligible"));
         var clause = candidate.Text("clause_id");
         var source = clause.Length > 0
             ? $"{clause} / {candidate.Text("policy_version", "버전 없음")}"
-            : coverage.ValueKind == JsonValueKind.Object ? "미확정" : "조항 조회 불가";
-        return new CaseRow(id, code, ResultName(code), source, coverage.Text("basis_date", "미기록"), data, coverage);
+            : detail.ValueKind == JsonValueKind.Object ? "미확정" : "조항 조회 불가";
+        return new CaseRow(id, code, ResultName(code), source, detail.Text("basis_date", "미기록"), data, detail, DescribeResult(data));
     }
 
     private void FilterCases(bool initial = false, string? previousCase = null)
@@ -65,7 +100,7 @@ public partial class MainWindow
         }).ToList();
         var keep = previousCase ?? (EvaluationGrid.SelectedItem as CaseRow)?.Id;
         var selectedCase = visible.FirstOrDefault(row => row.Id == keep);
-        if (initial && selectedCase is null && Phase != "APPROVED_FOR_DEMO")
+        if (initial && selectedCase is null && Phase is not ("APPROVED_FOR_DEMO" or "REJECTED"))
             selectedCase = visible.FirstOrDefault();
 
         updatingCases = true;
@@ -79,7 +114,7 @@ public partial class MainWindow
         if (HasSelection)
         {
             if (EvaluationTab.IsSelected && selectedCase is not null) RenderSelectedCase(open: false);
-            else if (initial && filter is not ("ATTENTION" or "PASS")) RenderProof();
+            else if (initial && (Phase == "REJECTED" || filter is not ("ATTENTION" or "PASS"))) RenderProof();
             else if (EvaluationTab.IsSelected) RenderSelectedCase(open: false);
         }
         UpdateCaseNavigation();
@@ -115,30 +150,34 @@ public partial class MainWindow
         }
 
         showingCaseEvidence = true;
-        var output = new StringBuilder()
-            .AppendLine($"조항 · 버전  {row.Source}")
-            .AppendLine($"업무 기준일  {row.BasisDate}");
-        var audit = new StringBuilder().AppendLine($"평가 실행  {RunId}").AppendLine($"사례  {row.Id}");
+        var output = new StringBuilder();
+        var audit = new StringBuilder().AppendLine($"평가 실행  {RunId}").AppendLine($"사례  {row.Id}")
+            .AppendLine($"평가 개정  {execution.Number("recorded_revision")}");
+        var error = row.Data.Text("error_code");
+        if (error.Length > 0) audit.AppendLine($"평가 오류  {error}");
         if (row.Coverage.ValueKind == JsonValueKind.Object)
         {
             var rule = row.Coverage.Text("selected_rule_id");
-            output.AppendLine($"관측 기준  {DisplayUtc(row.Coverage.Text("recorded_as_of", "미기록"))}")
-                .AppendLine($"적용 규칙  {(rule.Length > 0 ? rule : "미확정")}");
-            var candidates = row.Coverage.Field("candidates").Items().ToList();
-            output.AppendLine(candidates.Any(candidate => rule.Length > 0 && candidate.Text("rule_id") == rule && candidate.Flag("eligible"))
-                ? "출처 적격성  적격" : "출처 적격성  확인 불가");
-            foreach (var candidate in candidates)
+            output.AppendLine($"조항 · 버전  {row.Source}")
+                .AppendLine($"업무 기준일  {row.BasisDate}")
+                .AppendLine($"관측 기준  {DisplayUtc(row.Coverage.Text("recorded_as_of", "미기록"))}")
+                .AppendLine($"적용 규칙  {(rule.Length > 0 ? rule : "미확정")}")
+                .AppendLine($"평가 당시 조항  {(rule.Length > 0 ? "적격" : "미확정")}");
+            foreach (var candidate in row.Coverage.Field("candidates").Items())
             {
                 audit.AppendLine($"근거 후보  {candidate.Text("clause_id")} / {candidate.Text("policy_version")}")
-                    .AppendLine($"  규칙  {candidate.Text("rule_id")} · 출처  {candidate.Text("source_id")}");
+                    .AppendLine($"  규칙  {candidate.Text("rule_id")} · 출처  {candidate.Text("source_id")}")
+                    .AppendLine($"  {(candidate.Flag("eligible") ? "적격" : "제외")}  {string.Join(", ", candidate.Field("reason_codes").Items().Select(code => code.Value()))}");
             }
             foreach (var reason in row.Coverage.Field("reason_codes").Items())
-                output.AppendLine(Explain(reason.Value(), reason.Value()));
+                audit.AppendLine($"조항 선택 사유  {reason.Value()}");
         }
         else
         {
-            output.AppendLine(coverageNotice.Length > 0 ? coverageNotice : "이 사례의 조항 근거가 기록되지 않았습니다.");
+            output.AppendLine(coverage.Notice);
         }
+        output.AppendLine($"현재 요청의 출처  {ResultName(review.Text("current_approval_eligibility"))}");
+        if (row.Finding.Notice.Length > 0) output.AppendLine(row.Finding.Notice);
         output.Append($"평가 실행  {ShortId(RunId)}");
 
         foreach (var source in row.Data.Field("source_refs").Items())
@@ -154,7 +193,6 @@ public partial class MainWindow
         SelectedOutcome.Tag = row.OutcomeCode;
         ProofStatus.Text = $"{row.Id}  ·  {row.Outcome}";
         ProofContent.Text = output.ToString();
-        EvaluationGrid.Tag = ProofContent.Text;
         SetProofAudit(audit.ToString().TrimEnd());
         if (open) OpenProof();
         else ApplyPaneLayout();

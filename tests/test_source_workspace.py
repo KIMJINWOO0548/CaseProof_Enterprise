@@ -17,3 +17,11 @@ def test_distribution_rejects_local_tool_settings_and_requires_brand_asset():
     with pytest.raises(SystemExit):
         check_paths({".codex/environments/environment.toml"})
     assert "service/static/caseproof.svg" in RUNTIME_FILES
+
+
+def test_distribution_requires_saved_report_modules():
+    assert {
+        "service/api/report_responses.py",
+        "service/evaluation/coverage.py",
+        "service/evaluation/day_comparison.py",
+    } <= RUNTIME_FILES

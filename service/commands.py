@@ -86,6 +86,8 @@ def execute_command(session_factory, actor, command):
                 actor = current_actor(db, actor)
                 head = db.execute(select(m.TenantAuditHead).where(m.TenantAuditHead.tenant_id == actor.tenant_id).with_for_update()).scalar_one_or_none()
                 change = None if kind == 'CHANGE_CREATED' else get_change(db, actor.tenant_id, command.resource_id, lock=True)
+                # Credentials may have changed while waiting for either row lock.
+                actor = current_actor(db, actor)
                 authorize(actor, kind, change)
                 lock_related(db, actor.tenant_id)
                 existing = lookup(db, actor, command.key)
@@ -186,14 +188,23 @@ def _execute(db, actor, command, kind, change, head):
         add_payload(db, m.DecisionNote, note)
     checkpoint('note')
     if kind == 'EVALUATION_RECORDED':
-        from service.evaluation.coverage import build_coverage
         from service.domain.canonical import canonical_bytes
+        from service.evaluation.coverage import build_coverage
+
         add_payload(db, m.EvaluationRun, run)
-        if run['schema'] == 'evaluation_run_v2':
-            report = build_coverage(history, run, coverage_cases)
-            db.add(m.EvaluationCoverage(tenant_id=actor.tenant_id, run_id=run['id'], format_version=1,
-                run_input_sha256=run['run_input_sha256'], evaluation_sha256=content_hash('evaluation-run', run),
-                canonical_payload=canonical_bytes(report), payload_sha256=content_hash('evaluation-coverage', report)))
+        if run["schema"] == "evaluation_run_v2":
+            report = build_coverage(history, run, coverage_cases, version=2)
+            db.add(
+                m.EvaluationCoverage(
+                    tenant_id=actor.tenant_id,
+                    run_id=run["id"],
+                    format_version=report["version"],
+                    run_input_sha256=run["run_input_sha256"],
+                    evaluation_sha256=content_hash("evaluation-run", run),
+                    canonical_payload=canonical_bytes(report),
+                    payload_sha256=content_hash("evaluation-coverage", report),
+                )
+            )
         for case in run['case_results']:
             for ref in case['source_refs']:
                 db.add(m.RunSourceRef(tenant_id=actor.tenant_id, id=str(uuid4()), run_id=run['id'], case_id=case['case_id'], source_id=ref['id']))

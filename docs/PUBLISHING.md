@@ -57,6 +57,8 @@ python VERIFY_PACKAGE.py
 
 source ZIP 출력은 저장소 밖의 존재하지 않는 파일이어야 합니다. 생성 명령은 source byte manifest를 갱신하므로 `PACKAGE_MANIFEST_SHA256.json` diff를 검토하고 최종 소스와 함께 기록합니다. manifest는 바이트 일치만 검사하며 작성자 신원·안전성·런타임 보증을 인증하지 않습니다. Git 줄바꿈 변환 후의 바이트와 원본 ZIP을 구분합니다.
 
+Stageshow의 원본과 `docs/demo/index.html`, 동영상, GIF를 로컬에서 함께 보려면 저장소 또는 source ZIP을 사용합니다. Python sdist는 [MANIFEST.in](../MANIFEST.in)의 문서 형식만 포함합니다. [배포물 검사](../scripts/check_distribution.py)는 wheel과 sdist 모두에서 일수 비교 및 응답 구성 모듈을 확인합니다.
+
 wheel은 실행 코드·합성 dataset·UI를 포함하고 sdist/source ZIP은 각 배포 규칙에 따라 문서·계약·테스트·migration을 포함합니다. `.runtime`, `.venv`, 로컬 DB·자격 증명·private gold·검증 run 출력은 배포 대상이 아닙니다. archive 검사를 통과한 wheel도 새 가상환경에 `requirements.lock`의 hash로 runtime 의존성을 설치한 뒤 `--no-deps`로 설치하고 `pip check`를 실행합니다. 체크아웃 밖에서 해당 환경의 Python으로 `scripts/check_distribution.py --installed`를 실행하여 source tree import에 가려지지 않는지 확인합니다. 자동화의 실제 명령은 [CI workflow](../.github/workflows/ci.yml)에 있습니다.
 
 에이전트가 운영한 격리 설치는 독립 Windows 설치 검수가 아닙니다. dev6는 `evaluation_run_v2`의 완전한 실행 설정 digest를 사용하며 기존 v1 기록은 `LEGACY_UNVERIFIED`로 보존합니다. [형식 경계](EXECUTION_CONFIG.md)를 확인하고 기존 프로필의 자동 변환·삭제를 release 절차에 넣지 않습니다.

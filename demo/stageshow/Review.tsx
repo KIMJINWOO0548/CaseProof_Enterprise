@@ -11,11 +11,12 @@ if (!pack.synthetic || !rule || rule.unit !== "days" || rule.value !== 12) {
 }
 const { clause_id: clause, rule_id: ruleName, value: ruleDays } = rule;
 const days = String(ruleDays);
+const actions = { evaluate: "전체 사례 평가", checking: "평가 중", pass: "현업 검토 제출", sent: "제출 완료" };
 const copy = {
-  fail: ["평가 실패", "답변 일수가 적용 조항과 다릅니다."],
-  edited: ["재평가 필요", "수정한 답변으로 다시 평가하세요."],
+  fail: ["평가 실패", "답변이 조항 기준보다 2일 짧습니다."],
+  edited: ["재평가 필요", "수정한 일수로 다시 평가하세요."],
   checking: ["평가 중", "전체 사례를 확인하고 있습니다."],
-  pass: ["평가 통과", "답변이 조항과 일치합니다. 검토를 요청하세요."],
+  pass: ["평가 통과", "답변과 조항 기준이 12일로 일치합니다."],
   sent: ["현업 검토 대기", "10일에서 12일로 수정해 평가를 통과했습니다."],
 };
 type Scene = {
@@ -65,10 +66,13 @@ export default function Review() {
       compact={{ below: 760, width: 360, height: 600 }}
       initial={start} poster={poster} script={script} play="once"
       theme="dark" accent="#69e2cb" fidelity="realistic"
-      cursor={{ at: "clause", ripple: true, idle: 920 }}>
+      cursor={{ at: { at: "clause", x: 0.78, y: 1.06 }, ripple: true, idle: 920 }}>
       {({ status, editing, selected, value }) => {
         const sent = status === "sent";
         const passed = status === "pass" || sent;
+        const action = status === "fail" || status === "edited" ? "evaluate" : status;
+        // The saved result changes only once the new evaluation has finished.
+        const evaluated = passed ? days : start.value;
         return (
           <div className="workspace" data-state={status}>
             <div className="top">
@@ -79,7 +83,7 @@ export default function Review() {
             </div>
             <div className="body">
               <div className="intro">
-                <div className="path"><Inbox size={16} /><span>작업함</span><span className="separator">/</span><span>항만 약관</span></div>
+                <div className="path"><Inbox size={16} /><span>작업함</span><span className="separator">/</span><span>Harbor</span></div>
                 <div className="title">서류 제출 기한 검토</div>
               </div>
               <div className="form">
@@ -104,18 +108,32 @@ export default function Review() {
                 </div>
                 <Button variant="primary" size="large" data-target="action"
                   trailingIcon={<span className="icons" data-done={sent}><ArrowRight size={18} /><Check size={18} /></span>}>
-                  {sent ? "제출 완료" : passed ? "현업 검토 제출" : status === "checking" ? "평가 중" : "전체 사례 평가"}
+                  <span className="action-copy">{actions[action]}</span>
                 </Button>
               </div>
               <div className="document">
                 <div className="paper">
                   <div className="paper-title"><FileText size={20} />적용 조항 <b>{clause}</b></div>
                   <div className="clause">서류 제출 기한은 <mark data-target="clause">{days}일</mark>입니다.</div>
-                  <dl>
-                    <div><dt>적용 규칙</dt><dd>{ruleName}</dd></div>
-                    <div><dt>정책 버전</dt><dd>{pack.pack_version}</dd></div>
-                    <div><dt>업무 기준일</dt><dd>2025-02-02</dd></div>
-                  </dl>
+                  <div className="readings" data-match={passed}>
+                    <div className="reading">
+                      <span>평가 결과</span>
+                      <div><i style={{ transform: `scaleX(${Number(evaluated) / ruleDays})` }} /></div>
+                      <strong className="last-result">
+                        <span aria-hidden={passed}>{start.value}일</span>
+                        <span aria-hidden={!passed}>{days}일</span>
+                      </strong>
+                    </div>
+                    <div className="reading">
+                      <span>조항 기준</span>
+                      <div><i /></div>
+                      <strong>{days}일</strong>
+                    </div>
+                  </div>
+                  <div className="reference">
+                    <span>{ruleName} · {pack.pack_version}</span>
+                    <span>2025-02-02 기준</span>
+                  </div>
                 </div>
               </div>
             </div>

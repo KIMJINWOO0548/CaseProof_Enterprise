@@ -24,6 +24,27 @@ two independent backend sessions through the actual command executor, asserting
 one committed create effect plus coherent replay. A real lock-timeout test checks
 rollback and reusable idempotency keys.
 
+The following tests require the same isolated PostgreSQL 17 setup. A skipped
+test provides no database evidence.
+
+- [Revocation during a lock wait](../tests/postgres/test_authorization_wait_pg.py)
+  uses a separate owner session and `pg_blocking_pids` to observe a blocked
+  command. The owner changes a role or disables an actor. Fresh writes, an
+  existing draft evaluation and a replay must recheck the actor before
+  disclosing a result or recording a change.
+- [Cancellation before commit](../tests/postgres/test_release_cancellation.py)
+  interrupts a synthetic approval after the envelope and idempotency record
+  have been flushed. One case raises a task cancellation and another triggers a
+  real statement timeout. A second connection checks visibility, rollback and
+  a subsequent retry with the original key.
+- [Page consistency](../tests/postgres/test_page_snapshot_pg.py) advances a
+  change from a second session during a page read. The page must show one
+  revision throughout. A later read on the reused connection must see the
+  new revision without retaining the earlier transaction's context.
+
+These cases exercise the database command path. They do not test cancellation
+of an external provider call or a dropped HTTP transport.
+
 Tenant B seed UUIDs and actor IDs are distinct from tenant A, with canonical
 payload hashes and nested source/policy references recomputed. All 86 composite
 FKs are attacked as the runtime role using a real B-only parent identifier. Each

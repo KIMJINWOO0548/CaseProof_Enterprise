@@ -1,10 +1,62 @@
 # Saved evaluation-run history and comparison
 
+## Windows · 2026-12-27
+
+Use **실행 비교** → **저장된 실행 비교**, choose **기준 평가** and
+**비교 대상**, then choose **비교 열기**. The [Windows example](images/windows-comparison.png)
+shows a Lantern change from 25 days to 24 days against a 24-day clause.
+Use **달라진 사례**, **전체 사례** or **대상 확인 필요** to narrow the table.
+The active decision remains tied to the latest authorized evaluation.
+
+## Web workspace · 2026-12-27
+
+Open **평가 이력 조회**, select a baseline and candidate and choose
+**선택한 실행 비교**. Filter by change type or case ID, then open a case.
+The web view pages through 50 rows at a time. **사례 닫기** and Escape
+return focus to the table. Selecting another pair invalidates earlier reads.
+The [example](images/web-comparison.png) shows a saved 10-day answer at
+revision 2 and a 12-day answer at revision 3. Both charts use the same scale.
+
+The [day comparison](DAY_COMPARISON.md) comes from separate, authorized
+reads after selecting a case. Missing, inconclusive or inconsistent results
+cannot supply a number. Matching input and output digests alone are insufficient
+to display a value. On narrow screens the [two revisions stack](images/web-comparison-mobile.png).
+
+Loading history temporarily pauses actions on the open selection. If the
+newest saved run conflicts with that selection, the warning stays visible
+until an authorized reload. **최신 상태 다시 열기** keeps manual values keyed by
+case ID only for the same pack, candidate, sources, dataset, suite and evaluator.
+**최신 증거 조회** also checks the revision references that the server already
+returns. If a later revision exists, the evidence panel identifies both
+revisions. Choose **최신 요청 열기** to reload the detail with the same input
+rules. A newer revision can be a submission or decision as well as an evaluation.
+**현재 조건과 결정 사유 조회** offers the same shortcut for a newer evaluation
+on the same draft only if the server still allows the analyst to evaluate.
+A revoked analyst or mismatched request cannot keep the previous draft open
+through this shortcut.
+Reselect CSV files after reopening. The web workspace checks on demand.
+A later change can still occur before submission, so the server checks the
+expected revision independently.
+
+If the requester opens the same draft while a save is in flight, the detail
+read can return a previous passing revision. A successful receipt or an
+explicit stale-revision response disables actions on that old revision in
+either response order. Reopen the latest state before continuing. A different
+selected request and a detail that already shows the new revision stay open.
+
+The web workspace treats HTTP 409 `EVIDENCE_RECORD_TAMPERED`,
+`EXECUTION_CONFIG_UNVERIFIED`, `AUDIT_INTEGRITY_FAILURE` and
+`REQUEST_CONTEXT_CHANGED` from a saved-run read as a loss of trust in
+the open selection. It closes any decision dialog and withdraws the old
+evidence and actions. Selecting the request again performs a new authorized
+read before restoring controls. An ordinary temporary service error retains
+the selection and offers retry. Neither path rewrites the stored run.
+The history and comparison JSON contracts remain v1.
+
 The standalone `/api/v1` workspace can inspect saved v2 runs for its selected
 change. Select **평가 이력 조회**, choose a baseline and candidate, then compare.
-History is loaded on request. Reading or selecting an older run leaves the
-latest evaluation, correction inputs, submission readiness and original-request
-recovery intact. Zero or one run shows a message explaining that the normal
+Selecting an older baseline leaves the current evaluation, correction inputs
+and original-request recovery intact. Zero or one run shows a message explaining that the normal
 two-run comparison workflow needs another saved evaluation.
 
 `GET /api/v1/changes/{change_id}/evaluation-runs` takes no query parameters and
@@ -70,7 +122,7 @@ Current local verification is recorded in [VALIDATION.md](VALIDATION.md).
 Synthetic local demo only. No real-model execution, external expert assessment,
 production capacity guarantee or Windows validation is implied by these checks.
 
-## Case triage filters (2026-11-06)
+## Web case triage filters (2026-11-06)
 
 After comparison, use **변경 항목** to show all cases, any change, or one of the five change dimensions. **사례 ID 검색** performs case-insensitive literal substring matching; both filters intersect. The visible/total count and empty-state guidance describe the filtered table. Summary counts, context warnings and the full hash disclosure still describe the entire comparison. Filtering sends no requests, changes no stored data, and does not alter latest-run submission readiness. Selecting another run clears the old comparison and its filters.
 

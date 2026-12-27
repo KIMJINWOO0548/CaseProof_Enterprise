@@ -117,6 +117,18 @@
     {"file": "examples/error-stale.json", "schema": "error.schema.json", "valid": true},
     {"file": "examples/error-private-detail.json", "schema": "error.schema.json", "valid": false},
     {"file": "examples/run-history-v1.json", "schema": "evaluation-run-history-v1.schema.json", "valid": true},
-    {"file": "examples/run-comparison-v1.json", "schema": "evaluation-comparison-v1.schema.json", "valid": true}
+    {"file": "examples/run-comparison-v1.json", "schema": "evaluation-comparison-v1.schema.json", "valid": true},
+    {
+      "file": "examples/run-day-comparison-v1.json",
+      "schema": "evaluation-day-comparison-v1.schema.json",
+      "valid": true,
+      "note": "Recorded zero from an isolated synthetic Harbor evaluation. No review or approval."
+    },
+    {
+      "file": "examples/run-day-comparison-v1-invalid.json",
+      "schema": "evaluation-day-comparison-v1.schema.json",
+      "valid": false,
+      "note": "NOT_RECORDED cannot carry numeric values, including zero."
+    }
   ]
 }
