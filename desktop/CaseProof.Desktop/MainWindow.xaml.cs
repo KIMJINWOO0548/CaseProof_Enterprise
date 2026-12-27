@@ -96,7 +96,13 @@ public partial class MainWindow : Window
         EvidenceButton.Click += async (_, _) => await ShowEvidenceAsync();
         CompareRunsButton.Click += async (_, _) => await CompareRunsAsync();
         OpenRunComparisonButton.Click += async (_, _) => await CompareRunsAsync();
-        RunDiffFilter.SelectionChanged += (_, _) => FilterComparison();
+        foreach (var chip in RunDiffFilter.Children.OfType<RadioButton>())
+            chip.Checked += (_, _) => FilterComparison();
+        RunDiffGrid.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (!proofOpen && e.OriginalSource is DependencyObject target &&
+                ItemsControl.ContainerFromElement(RunDiffGrid, target) is DataGridRow { IsSelected: true }) OpenProof();
+        };
         RunDiffGrid.SelectionChanged += (_, _) =>
         {
             if (filteringComparison || storedComparison is not { } comparison || !ComparisonTab.IsSelected) return;
@@ -160,9 +166,7 @@ public partial class MainWindow : Window
             foreach (var column in EvaluationGrid.Columns.Skip(3).OfType<DataGridTextColumn>())
                 column.ElementStyle = numericStyle;
         Columns(RunDiffGrid, ("검증 사례", nameof(RunDiffRow.Id), 1.7), ("기준 판정", nameof(RunDiffRow.Baseline), 1),
-            ("대상 판정", nameof(RunDiffRow.Candidate), 1), ("변경 항목", nameof(RunDiffRow.Changes), 2),
-            ("기준 · 대상", nameof(RunDiffRow.Pair), 1.25));
-        RunDiffGrid.Columns[4].DisplayIndex = 3;
+            ("대상 판정", nameof(RunDiffRow.Candidate), 1), ("변경 항목", nameof(RunDiffRow.Changes), 2));
         if (TryFindResource("ComparedOutcome") is Style comparedOutcome)
             foreach (var column in RunDiffGrid.Columns.Skip(1).Take(2).OfType<DataGridTextColumn>())
                 column.ElementStyle = comparedOutcome;
@@ -866,11 +870,6 @@ public partial class MainWindow : Window
             if (columns[2].Visibility != (compact ? Visibility.Collapsed : Visibility.Visible))
                 Dispatcher.InvokeAsync(ShowCaseContextColumns, System.Windows.Threading.DispatcherPriority.ContextIdle);
             columns[4].Visibility = caseRows.Any(row => row.Finding.HasDays) ? Visibility.Visible : Visibility.Collapsed;
-        }
-        if (RunDiffGrid.Columns.Count >= 5)
-        {
-            RunDiffGrid.Columns[1].Visibility = RunDiffGrid.Columns[2].Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-            RunDiffGrid.Columns[4].Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         }
         ToggleQueueButton.Content = compact ? "목록" : showQueue ? "목록 접기" : "목록 열기";
         ToggleProofButton.Content = compact ? "근거" : showProof || inline ? "근거 접기" : "근거 열기";

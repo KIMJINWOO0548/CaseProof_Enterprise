@@ -8,18 +8,61 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.Resources>
         <Style x:Key="ComparedOutcome" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="48" />
             <Style.Triggers>
                 <Trigger Property="Text" Value="통과">
                     <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                    <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
                 </Trigger>
                 <Trigger Property="Text" Value="실패">
                     <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                    <Setter Property="Background" Value="{StaticResource DangerSoftBrush}" />
                 </Trigger>
                 <Trigger Property="Text" Value="미확정">
                     <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                    <Setter Property="Background" Value="{StaticResource WarningSoftBrush}" />
                 </Trigger>
             </Style.Triggers>
+        </Style>
+        <Style x:Key="ComparisonChip" TargetType="RadioButton">
+            <Setter Property="MinHeight" Value="{StaticResource TouchTarget}" />
+            <Setter Property="MinWidth" Value="{StaticResource TouchTarget}" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Chip" BorderThickness="1" BorderBrush="{StaticResource ControlEdgeBrush}"
+                                    CornerRadius="18" Margin="0,10,5,10" Padding="10,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Path x:Name="Tick" Data="M0,5 L4,9 11,1" Stroke="{StaticResource ChromeBrush}"
+                                          StrokeThickness="2" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                    <ContentPresenter />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource ChromeBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="DayTrack" TargetType="ProgressBar">
             <Setter Property="Background" Value="{StaticResource RuleBrush}" />
@@ -671,8 +714,13 @@
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <Button x:Name="OpenRunComparisonButton" Content="저장된 실행 비교" HorizontalAlignment="Left"
-                                        AutomationProperties.AutomationId="OpenRunComparisonButton" Margin="0,0,0,6" />
+                                <DockPanel>
+                                    <Button x:Name="OpenRunComparisonButton" Content="저장된 실행 비교" HorizontalAlignment="Left"
+                                            AutomationProperties.AutomationId="OpenRunComparisonButton" />
+                                    <TextBlock x:Name="RunDiffApplied" AutomationProperties.AutomationId="RunDiffApplied"
+                                               AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               HorizontalAlignment="Right" Margin="8,0,0,0" FontSize="13" Foreground="{StaticResource AccentBrush}" />
+                                </DockPanel>
                                 <Grid x:Name="RunDiffPanel" Grid.Row="1" Visibility="Collapsed">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -681,14 +729,17 @@
                                     <StackPanel Margin="0,3,0,8">
                                         <TextBlock x:Name="RunDiffSummary" AutomationProperties.AutomationId="RunDiffSummary"
                                                    AutomationProperties.LiveSetting="Polite" Style="{StaticResource MetaText}"
-                                                   LineHeight="20" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,8" />
-                                        <ComboBox x:Name="RunDiffFilter" AutomationProperties.AutomationId="RunDiffFilter"
-                                                  AutomationProperties.Name="비교 사례 필터" Width="152" HorizontalAlignment="Left"
-                                                  Style="{StaticResource QueueFilter}" SelectedIndex="0">
-                                            <ComboBoxItem Content="달라진 사례" AutomationProperties.AutomationId="RunDiffChanged" />
-                                            <ComboBoxItem Content="전체 사례" AutomationProperties.AutomationId="RunDiffAll" />
-                                            <ComboBoxItem Content="대상 확인 필요" AutomationProperties.AutomationId="RunDiffAttention" />
-                                        </ComboBox>
+                                                   LineHeight="20" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <WrapPanel x:Name="RunDiffFilter" AutomationProperties.Name="비교 사례 필터">
+                                            <RadioButton x:Name="RunDiffVerdict" AutomationProperties.AutomationId="RunDiffVerdict"
+                                                         Style="{StaticResource ComparisonChip}" Content="판정 변경" IsChecked="True" />
+                                            <RadioButton x:Name="RunDiffChanged" AutomationProperties.AutomationId="RunDiffChanged"
+                                                         Style="{StaticResource ComparisonChip}" Content="모든 변경" />
+                                            <RadioButton x:Name="RunDiffAttention" AutomationProperties.AutomationId="RunDiffAttention"
+                                                         Style="{StaticResource ComparisonChip}" Content="대상 확인 필요" />
+                                            <RadioButton x:Name="RunDiffAll" AutomationProperties.AutomationId="RunDiffAll"
+                                                         Style="{StaticResource ComparisonChip}" Content="전체" />
+                                        </WrapPanel>
                                     </StackPanel>
                                     <DataGrid x:Name="RunDiffGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
                                               RowDetailsVisibilityMode="Collapsed" AreRowDetailsFrozen="True"
@@ -707,9 +758,9 @@
                                             </DataTemplate>
                                         </DataGrid.RowDetailsTemplate>
                                     </DataGrid>
-                                    <TextBlock x:Name="RunDiffEmpty" Grid.Row="1" Visibility="Collapsed" Margin="12,48,12,6"
+                                    <TextBlock x:Name="RunDiffEmpty" Grid.Row="1" Visibility="Collapsed" Margin="12,68,12,6"
                                                AutomationProperties.AutomationId="RunDiffEmpty" Style="{StaticResource MetaText}"
-                                               TextWrapping="Wrap" Text="조건에 맞는 사례가 없습니다. 전체 사례를 선택하세요." />
+                                               TextWrapping="Wrap" Text="조건에 맞는 사례가 없습니다. 전체를 선택하세요." />
                                 </Grid>
                                 <Expander x:Name="CurrentReferences" Grid.Row="1" Header="현재 개정의 검토 기준"
                                           VerticalAlignment="Top" IsExpanded="True" AutomationProperties.AutomationId="CurrentReferences"
@@ -880,6 +931,9 @@
                                          Background="Transparent" BorderThickness="0" Padding="1" MinHeight="0"
                                          VerticalContentAlignment="Top" />
                             </Border>
+                            <TextBlock x:Name="RunDiffProof" AutomationProperties.AutomationId="RunDiffProof"
+                                       TextWrapping="Wrap" FontSize="14" LineHeight="22" Margin="0,6,0,4"
+                                       AutomationProperties.LiveSetting="Polite" Visibility="Collapsed" />
                             <Expander x:Name="ProofAuditExpander" AutomationProperties.AutomationId="ProofAuditExpander"
                                       Header="감사 참조" IsExpanded="False" Visibility="Collapsed" Margin="0,9,0,0"
                                       Style="{StaticResource EvidenceDisclosure}">

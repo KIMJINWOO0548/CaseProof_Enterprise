@@ -29,6 +29,7 @@ Stageshow로 만든 무음 시연은 **현업 검토 대기**에서 끝납니다
 
 ![Windows 실화면에서 Lantern의 개정 2와 3을 비교합니다. 25일이 24일로 바뀌어 실패에서 통과로 전환됩니다.](docs/images/windows-comparison.png)
 
+- **판정 변경**이 기본 필터입니다. 사례를 선택하면 오른쪽에서 두 평가의 근거 조항과 감사 로그를 확인할 수 있습니다. 판정이 같은 사례나 한쪽에만 있는 사례는 **전체**로 확인하세요.
 - [여러 사례 검토](docs/images/windows-case-review.png)에서 **확인 필요**를 선택하면 실패·미확정 사례만 남습니다. 하단 분포는 전체 평가 기준입니다.
 - [좁은 창](docs/images/windows-inline-review.png)에서는 선택한 행 바로 아래에 일수와 적용 조항이 표시됩니다.
 - [CSV 미리보기](docs/images/windows-csv.png)에서 입력할 일수와 날짜, 특약을 확인하고 평가를 실행합니다.
@@ -41,7 +42,13 @@ Stageshow로 만든 무음 시연은 **현업 검토 대기**에서 끝납니다
 
 ![웹에서 Harbor 답변 10일이 합성 조항 H-1의 12일보다 이틀 짧아 제출할 수 없는 화면](docs/images/web-mismatch.png)
 
-[수정 전후 비교](docs/images/web-comparison.png)에서 바뀐 입력과 판정을 확인하세요. [모바일](docs/images/web-review-mobile.jpg)에서도 같은 일수 차이를 볼 수 있습니다. 현업 검토와 최종 승인에 앞서 [결정 창](docs/images/web-decision.png)에서 대상 개정과 조건을 다시 확인합니다. [승인 후 화면](docs/images/web-review.jpg)에는 두 역할의 사유가 남습니다.
+[수정 전후 비교](docs/images/web-comparison.png)를 열면 **판정 변경** 필터가 먼저 적용됩니다. 통과·실패·미확정 배지를 대조하고, 사례를 선택해 오른쪽 패널에서 두 개정의 조항과 감사 로그를 확인하세요. [좁은 화면](docs/images/web-comparison-mobile.png)에서는 같은 내용을 목록 아래에 표시합니다.
+
+상단 칩으로 **전체 사례**나 **입력 변경**을 고르고 사례 ID를 검색할 수 있습니다. 아래 Lantern 합성 검사에서는 4건 중 3건의 입력이 바뀌었고, 그중 2건의 판정이 달라졌습니다. [비교 기준과 감사 기록 범위](docs/RUN_COMPARISON.md)
+
+![판정 변경 칩을 선택한 실제 웹 화면. 실패에서 통과로 바뀐 사례와 통과에서 실패로 바뀐 사례가 남고, 오른쪽에 L-1 조항과 두 개정의 감사 이벤트가 보입니다.](docs/images/web-verdict-changes.png)
+
+현업 검토와 최종 승인에 앞서 [결정 창](docs/images/web-decision.png)에서 대상 개정과 조건을 다시 확인합니다. [승인 후 화면](docs/images/web-review.jpg)에는 두 역할의 사유가 남습니다.
 
 | 확인할 상황 | 조작 |
 | --- | --- |

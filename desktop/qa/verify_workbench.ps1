@@ -1258,7 +1258,7 @@ function Test-TouchLayout {
         (Test-VisibleUi 'CaseActualDays') -and (Test-VisibleUi 'CaseExpectedDays') -and (Test-VisibleUi 'ComparisonDayStatus')
     } | Out-Null
     Capture-Desktop '06-native-stored-run-comparison.png'
-    Test-TouchTargets @('OpenRunComparisonButton', 'RunDiffFilter')
+    Test-TouchTargets @('OpenRunComparisonButton', 'RunDiffVerdict', 'RunDiffChanged', 'RunDiffAttention', 'RunDiffAll')
     Select-Ui (Find-Ui 'HistoryTab')
     Wait-Qa 'recorded decisions' { @(Get-DataGridRows 'HistoryGrid').Count -gt 0 } | Out-Null
     Capture-Desktop '16-native-review-history.png'
@@ -1315,17 +1315,22 @@ function Test-StoredComparison {
             Assert-Qa (!(Test-VisibleUi 'ComparisonGrid')) 'Current references block the selected saved comparison.'
             $pendingDay = Join-Path $practice 'day-read-waiting'
             Wait-Qa 'held baseline day response' { Test-Path -LiteralPath $pendingDay } | Out-Null
-            Select-CaseFilter 'RunDiffAttention' 'RunDiffFilter'
+            Assert-Qa ((Read-Ui 'RunDiffApplied') -match '판정 변경.*1건') 'Only changed verdicts should be shown initially.'
+            Select-Ui (Find-Ui 'RunDiffAttention')
             Wait-Qa 'a passing target is absent from the attention filter' { Test-VisibleUi 'RunDiffEmpty' } | Out-Null
             New-Item -ItemType File -Path (Join-Path $practice 'release-day-read') | Out-Null
             Wait-Qa 'released delayed comparison read' { !(Test-Path -LiteralPath $pendingDay) } | Out-Null
             Assert-Qa (!(Test-VisibleUi 'ComparisonDayStatus') -and !(Test-VisibleUi 'CaseActualDays')) 'A filtered-out comparison displayed delayed day readings.'
-            Select-CaseFilter 'RunDiffChanged' 'RunDiffFilter'
+            Select-Ui (Find-Ui 'RunDiffChanged')
             Wait-Qa 'two saved public day readings under the compared row' {
                 (Read-Ui 'CaseActualDays') -eq "$($edited[0].claim_days)일" -and
                 (Read-Ui 'CaseExpectedDays') -eq "$($preset.case_inputs[0].claim_days)일" -and (Read-Ui 'ComparisonDayStatus') -match '조항 기준'
             } 5 | Out-Null
         }
+        Wait-Qa 'compared case clauses and the verified audit references' {
+            $notes = Read-Ui 'RunDiffProof'
+            $notes -match '근거 조항' -and $notes -match '감사 로그' -and $notes -match '개정 2' -and $notes -match '개정 3'
+        } | Out-Null
         $toggle = Open-AuditDisclosure 'audit references for the stored comparison'
         Wait-Qa 'both exact retained comparison run IDs' {
             $evidence = Read-Ui 'ProofAuditContent'
@@ -1356,7 +1361,12 @@ function Test-StoredComparison {
             Refresh-Workbench
             Invoke-Ui 'OpenRunComparisonButton'
             Invoke-Ui 'CompareRunsConfirmButton'
-            Wait-Qa 'matching results show a real case rather than a blank grid' {
+            Wait-Qa 'matching results explain an empty verdict filter' {
+                (Test-VisibleUi 'RunDiffEmpty') -and (Read-Ui 'RunDiffApplied') -match '판정 변경.*0건'
+            } | Out-Null
+            Assert-Qa (!(Test-VisibleUi 'RunDiffProof')) 'Matching verdicts must not show a previous case inspector.'
+            Select-Ui (Find-Ui 'RunDiffAll')
+            Wait-Qa 'matching results remain inspectable in all cases' {
                 $items = @(Get-DataGridRows 'RunDiffGrid')
                 (Read-Ui 'RunDiffSummary') -match '달라진 사례\s+0건' -and $items.Count -eq 1 -and (Get-DataRowText $items[0]) -match '변경 없음'
             } | Out-Null
@@ -1373,6 +1383,8 @@ function Test-StoredComparison {
                 ConvertTo-Json | Set-Content -LiteralPath (Join-Path $practice 'next-read.json') -Encoding utf8
             Invoke-Ui 'OpenRunComparisonButton'
             Invoke-Ui 'CompareRunsConfirmButton'
+            Wait-Qa 'unchanged evaluation opens with verdict filter' { Test-VisibleUi 'RunDiffEmpty' } | Out-Null
+            Select-Ui (Find-Ui 'RunDiffAll')
             Wait-Qa 'integrity error withdrew the entire comparison' {
                 (Read-Ui 'StatusText') -match '무결성' -and !(Test-VisibleUi 'RunDiffGrid') -and (Read-Ui 'ChangeTitle') -ne $title
             } | Out-Null

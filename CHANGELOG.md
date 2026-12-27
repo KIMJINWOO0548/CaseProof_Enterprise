@@ -2,6 +2,7 @@
 
 ## Saved case review and draft coordination · 2026-12-27
 
+- Start [comparison](docs/RUN_COMPARISON.md) with cases whose verdict changed. Keep active filters visible and connect each selected case to its saved clauses and audit events in both clients.
 - Show recorded days beside the original provision for eligible public synthetic cases. Add the authenticated v1 [day comparison](docs/DAY_COMPARISON.md) read and retain the existing coverage and approval contracts.
 - Compare two saved evaluations in the web and Windows workspaces. Keep the original rejection visible during corrections and refresh the basis for a decision before saving.
 - Export registered [synthetic CSV templates](docs/CSV_PREVIEW.md), inspect normalized answers before evaluation and pause submission when a newer evaluation is detected.

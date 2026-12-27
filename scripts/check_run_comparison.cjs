@@ -117,7 +117,7 @@ async function smallHistory(count) {
 }
 
 async function filterComparison() {
-  const unchanged = { ...comparison.rows[0], case_id: 'stable-case', changes: {} };
+  const unchanged = { ...comparison.rows[0], candidate: comparison.rows[0].baseline, case_id: 'stable-case', changes: {} };
   const result = { ...comparison, rows: [...comparison.rows, unchanged] };
   const ui = await app({ initial: 'INCOMPLETE', extraGet: url => response(url.includes('/compare?') ? result : history) });
   await ui.get('load-run-history').onclick();
@@ -125,19 +125,22 @@ async function filterComparison() {
   const calls = ui.calls.length;
   const filter = ui.get('comparison-filter'), search = ui.get('comparison-search');
   assert.ok(filter && search, 'comparison offers dimension and case-ID filters');
+  assert.equal(ui.get('comparison-rows').children.length, 1);
+  assert.equal(ui.get('chip-verdict').getAttribute('aria-pressed'), 'true');
+  ui.get('chip-all').onclick();
   assert.equal(ui.get('comparison-rows').children.length, 2);
-  filter.value = 'any_changed'; filter.onchange();
+  ui.get('chip-any_changed').onclick();
   assert.equal(ui.get('comparison-rows').children.length, 1);
   assert.match(ui.get('comparison-rows').textContent, /<img/);
-  filter.value = 'source_refs_changed'; filter.onchange();
+  ui.get('chip-source_refs_changed').onclick();
   assert.equal(ui.get('comparison-rows').children.length, 0);
   assert.match(ui.get('comparison-visible').textContent, /0.*2/);
   assert.equal(ui.get('comparison-empty').hidden, false);
-  filter.value = 'all'; filter.onchange();
+  ui.get('chip-all').onclick();
   search.value = ' STABLE '; search.oninput();
   assert.equal(ui.get('comparison-rows').children.length, 1);
   assert.match(ui.get('comparison-rows').textContent, /stable-case/);
-  filter.value = 'input_changed'; filter.onchange();
+  ui.get('chip-input_changed').onclick();
   assert.equal(ui.get('comparison-rows').children.length, 0, 'filters intersect');
   search.value = ''; search.oninput();
   assert.equal(ui.get('comparison-rows').children.length, 1);
@@ -153,6 +156,8 @@ async function boundedCaseReview() {
   rows[0] = { ...rows[0], candidate: null, changes: { presence_changed: true } };
   const ui = await app({ initial: 'INCOMPLETE', extraGet: url => response(url.includes('/compare?') ? { ...comparison, rows } : history) });
   await ui.get('load-run-history').onclick(); await ui.get('compare-runs').onclick();
+  assert.doesNotMatch(ui.get('comparison-rows').textContent, /case-0000/, 'missing side has no verdict change');
+  ui.get('chip-all').onclick();
   assert.equal(ui.get('comparison-rows').children.length, 50, 'render at most 50 of 1000 cases');
   const raw = ui.get('run-comparison').children.find(e => e.tagName === 'DETAILS');
   assert.equal(raw.children.length, 1, 'raw JSON serialization is deferred until requested');
@@ -193,6 +198,10 @@ async function comparisonFixture(options = {}) {
     candidate: comparison.rows[0].baseline, changes: { input_changed: true, output_changed: true, result_state_changed: true },
   };
   const result = { ...comparison, baseline, candidate, rows: [row], mode: 'CONTEXT_CHANGED' };
+  if (options.evidence) {
+    Object.assign(baseline, older, { gate_summary: 'BLOCK' });
+    Object.assign(candidate, newer, { gate_summary: 'PASS', completion: 'COMPLETE' });
+  }
   const list = { ...history, runs: [candidate, baseline] };
   if (options.sameRun) {
     result.baseline = candidate;
@@ -206,8 +215,15 @@ async function comparisonFixture(options = {}) {
   const ui = await app({ openFirst: false, extraGet: url => {
     if (url.endsWith('/evaluation-runs')) return response(list);
     if (url.includes('/compare?')) return response(result);
+    if (url.endsWith('/evidence')) return options.evidence();
+    const run = url.includes('/' + baseline.id + '/') ? baseline : candidate;
+    if (url.endsWith('/coverage')) {
+      const side = run === baseline ? row.baseline : row.candidate;
+      return response({ ...coverage, ...run, run_id: run.id, case_count: 1, clause_count: 1,
+        cases: [{ case_id: row.case_id, selected_rule_id: 'h-rule', ...side }],
+        clauses: [{ rule_id: 'h-rule', clause_id: 'H-1', policy_version: 'v1', case_ids: [row.case_id] }] });
+    }
     assert.match(url, /\/day-comparison$/);
-    const run = url.includes('/older/') ? baseline : candidate;
     const actual = run === baseline ? 10 : 12;
     const days = { schema: 'evaluation_day_comparison_v1', run_id: run.id,
       run_input_sha256: run.run_input_sha256, recorded_revision: run.recorded_revision, cases: [
@@ -229,6 +245,32 @@ async function comparisonFixture(options = {}) {
 }
 
 const firstCase = ui => ui.get('comparison-rows').children[0].children[0].children[0];
+
+async function comparisonEvidence() {
+  const ref = id => ({ id: uuid(id), payload_sha256: 'e'.repeat(64) });
+  const refs = {
+    run_refs: [older, newer],
+    change_revision_refs: [1, 2, 3].map(revision => ({ revision, change_id: '1289d7e7-a2c4-4bda-a832-232c9688fd60' })),
+    audit_event_refs: [ref(90), ref(91), ref(92)], transition_refs: [ref(93), ref(94), ref(95)],
+  };
+  const ui = await comparisonFixture({ evidence: () => response({ historical_integrity: 'VALID', immutable_refs: refs }) });
+  assert.equal(ui.calls.filter(call => call.url.endsWith('/evidence')).length, 0);
+  await firstCase(ui).onclick();
+  const detail = ui.get('comparison-case-detail');
+  assert.match(detail.textContent, /근거 조항.*H-1/);
+  assert.match(detail.textContent, /감사 로그/);
+  assert.ok(detail.textContent.includes(uuid(91)) && detail.textContent.includes(uuid(92)));
+  assert.ok(!detail.textContent.includes(uuid(90)), 'exclude unrelated audit events');
+  assert.equal(ui.calls.filter(call => call.url.endsWith('/evidence')).length, 1);
+  ui.get('close-comparison-case').onclick();
+  refs.run_refs = [newer];
+  await firstCase(ui).onclick();
+  assert.ok(!detail.textContent.includes(uuid(91)), 'missing run reference must not show an event');
+  const denied = await comparisonFixture({ evidence: () => failure(403, 'FORBIDDEN') });
+  await firstCase(denied).onclick();
+  assert.equal(denied.get('comparison-case-detail'), null);
+  assert.equal(denied.get('submit-change'), null);
+}
 
 async function compareMeasurements() {
   const ui = await comparisonFixture();
@@ -325,6 +367,8 @@ async function dismissedPair() {
 
 async function identicalRun() {
   const ui = await comparisonFixture({ sameRun: true });
+  assert.equal(ui.get('comparison-rows').children.length, 0);
+  ui.get('chip-all').onclick();
   await firstCase(ui).onclick();
   assert.equal(ui.calls.filter(call => call.url.endsWith('/day-comparison')).length, 1);
   assert.equal(ui.connected().filter(item => item.className === 'day-chart').length, 2);
@@ -338,6 +382,8 @@ async function unchangedSummary() {
   } });
   assert.match(ui.get('run-comparison').textContent, /변경된 사례가 없습니다/);
   assert.match(ui.get('run-comparison').textContent, /INPUT_CHANGED/);
+  assert.equal(ui.get('comparison-rows').children.length, 0);
+  ui.get('comparison-show-all').onclick();
   assert.equal(ui.get('comparison-rows').children.length, 1);
 }
 
@@ -407,6 +453,7 @@ async function comparisonErrorRetry() {
 (async () => {
   const checks = [['coverage read, empty, revoked, late', coverageRead], ['bounded case review and provenance', boundedCaseReview], ['lazy read-only comparison and latest veto', lazyAndReadOnly],
     ['selected coverage identity', coverageIdentity], ['empty read errors', emptyReadError],
+    ['verified clauses and audit events', comparisonEvidence],
     ['early denial during comparison', denialBeforeSlowPeer], ['late integrity failure', unavailableBeforeIntegrityFailure],
     ['dismissed comparison', dismissedPair], ['same run read once', identicalRun],
     ['selected pair measurements and Escape', compareMeasurements], ['mismatched ordered pair', mismatchedSummaries],

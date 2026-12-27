@@ -18,6 +18,7 @@ public partial class MainWindow
     private sealed record RunComparison(RunChoice Baseline, RunChoice Candidate, List<RunDiffRow> Rows)
     {
         public Dictionary<string, Task<EvidenceSection>> DayReads { get; } = new(StringComparer.Ordinal);
+        public Task<ComparisonSources>? Sources { get; set; }
         public string Labels => $"기준  {Baseline.Label}\n대상  {Candidate.Label}";
         public string References => $"기준 평가 실행  {Baseline.Id}\n대상 평가 실행  {Candidate.Id}";
     }
@@ -27,7 +28,9 @@ public partial class MainWindow
         public string Id => Data.Text("case_id");
         public string Baseline => ResultName(Data.Field("baseline").Text("verdict", "미기록"));
         public string Candidate => ResultName(Data.Field("candidate").Text("verdict", "미기록"));
-        public string Pair => $"기준  {Baseline}\n대상  {Candidate}";
+        public bool VerdictChanged => Data.Field("baseline").Text("verdict") is "PASS" or "FAIL" or "INCONCLUSIVE"
+            && Data.Field("candidate").Text("verdict") is "PASS" or "FAIL" or "INCONCLUSIVE"
+            && Baseline != Candidate;
     }
 
     private bool comparing;
@@ -93,7 +96,7 @@ public partial class MainWindow
             storedComparison = comparison;
             RunDiffSummary.Text = $"{comparison.Labels}\n달라진 사례  {count}건 / 전체 {rows.Count}건   ·   {ComparisonContext(result)}";
             filteringComparison = true;
-            RunDiffFilter.SelectedIndex = count == 0 ? 1 : 0;
+            RunDiffVerdict.IsChecked = true;
             filteringComparison = false;
             SetComparisonLayout(showComparison: true);
             FilterComparison();
@@ -165,6 +168,7 @@ public partial class MainWindow
         ClearComparedDays();
         RunDiffGrid.ItemsSource = null;
         RunDiffSummary.Text = "";
+        RunDiffApplied.Text = "";
         SetComparisonLayout(showComparison: false);
     }
 
@@ -180,17 +184,19 @@ public partial class MainWindow
     {
         if (filteringComparison || storedComparison is not { } comparison) return;
         var selected = RunDiffGrid.SelectedItem as RunDiffRow;
-        var rows = comparison.Rows.Where(row => RunDiffFilter.SelectedIndex switch
-        {
-            0 => row.Changed,
-            2 => row.Data.Field("candidate").Text("verdict") != "PASS",
-            _ => true
-        }).ToList();
+        var filter = RunDiffFilter.Children.OfType<RadioButton>().Single(chip => chip.IsChecked == true);
+        var rows = comparison.Rows.Where(row => filter == RunDiffVerdict ? row.VerdictChanged
+            : filter == RunDiffChanged ? row.Changed
+            : filter != RunDiffAttention || row.Data.Field("candidate").Text("verdict") != "PASS").ToList();
+        RunDiffApplied.Text = $"{filter.Content}  ·  {rows.Count}건 / 전체 {comparison.Rows.Count}건";
         filteringComparison = true;
         RunDiffGrid.ItemsSource = rows;
         RunDiffGrid.SelectedItem = rows.FirstOrDefault(row => row == selected) ?? rows.FirstOrDefault();
         filteringComparison = false;
         RunDiffEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RunDiffEmpty.Text = filter == RunDiffVerdict
+            ? "판정이 바뀐 사례가 없습니다. 전체를 선택하면 동일한 판정도 볼 수 있습니다."
+            : "조건에 맞는 사례가 없습니다. 전체를 선택하세요.";
         if (ComparisonTab.IsSelected) RenderComparisonProof(comparison);
     }
 
@@ -198,7 +204,7 @@ public partial class MainWindow
     {
         ClearComparedDays();
         showingCaseEvidence = false;
-        ProofTitle.Text = "저장 평가 비교";
+        ProofTitle.Text = "판정 근거와 감사 로그";
         var audit = new StringBuilder(comparison.References);
         if (RunDiffGrid.SelectedItem is RunDiffRow row)
         {
@@ -219,19 +225,19 @@ public partial class MainWindow
         }
         SetProofAudit(audit.ToString().TrimEnd());
         ApplyPaneLayout();
+        if (RunDiffGrid.SelectedItem is RunDiffRow target) _ = ShowComparisonSourcesAsync(comparison, target);
     }
 
     private static void AppendComparisonSide(string label, JsonElement result, StringBuilder body, StringBuilder audit)
     {
-        body.AppendLine().AppendLine().Append($"{label}  ·  ");
+        body.AppendLine().Append($"{label}  ·  ");
         if (result.ValueKind != JsonValueKind.Object)
         {
             body.Append("이 실행에 없는 사례");
             return;
         }
         var sources = result.Field("source_refs").Items().ToList();
-        body.AppendLine(ResultName(result.Text("verdict")))
-            .Append($"{(result.Flag("complete") ? "완료" : "미완료")}  ·  고정 출처 {sources.Count}건");
+        body.Append($"{(result.Flag("complete") ? "완료" : "미완료")}  ·  고정 출처 {sources.Count}건");
         if (result.Text("error_code") is { Length: > 0 } code) body.AppendLine().Append(Explain(code, code));
         if (result.Flag("critical_failure")) body.AppendLine().Append("중대 실패 기록");
         audit.AppendLine().AppendLine($"{label}  ·  {result.Text("resolution_status")}")

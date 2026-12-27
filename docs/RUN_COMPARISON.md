@@ -1,17 +1,26 @@
 # Saved evaluation-run history and comparison
 
+## 판정이 달라진 사례부터 검토하기
+
+웹과 Windows에서 두 평가를 열면 **판정 변경** 칩이 선택된다. 양쪽에 모두 있는 사례의 통과·실패·미확정 배지가 서로 다를 때만 목록에 남는다. 사례가 추가·누락됐거나 입력, 오류 코드, 완료 상태만 바뀌었다면 웹의 **전체 사례** 또는 Windows의 **전체**에서 확인한다. 필터는 저장된 기록과 승인 조건에 영향을 주지 않는다.
+
+사례를 선택하면 오른쪽 패널에 두 평가의 근거 조항과 감사 로그가 표시된다. 좁은 웹 화면에서는 표 아래에 배치한다. 감사 로그는 해당 평가를 저장한 개정의 이벤트다. 서버가 검증한 개정 순서, 실행 ID와 해시를 대조하며 원문이나 담당자 이름을 추정하지 않는다. 조항을 확정하지 못했거나 기록을 확인할 수 없다면 해당 사유를 표시한다.
+
+비교 대상은 같은 요청에 저장된 두 실행이다. 입력이나 출처가 달라질 수도 있으므로 판정 변화만으로 규칙 변경의 효과를 단정할 수 없다.
+
 ## Windows · 2026-12-27
 
 Use **실행 비교** → **저장된 실행 비교**, choose **기준 평가** and
 **비교 대상**, then choose **비교 열기**. The [Windows example](images/windows-comparison.png)
 shows a Lantern change from 25 days to 24 days against a 24-day clause.
-Use **달라진 사례**, **전체 사례** or **대상 확인 필요** to narrow the table.
+Start with **판정 변경**. Use **전체** to include unchanged verdicts and missing cases.
 The active decision remains tied to the latest authorized evaluation.
 
 ## Web workspace · 2026-12-27
 
 Open **평가 이력 조회**, select a baseline and candidate and choose
-**선택한 실행 비교**. Filter by change type or case ID, then open a case.
+**선택한 실행 비교**. The active chip and case ID search stay above the list.
+**판정 상태 변경** also includes changes to result metadata. **판정 변경** compares verdicts only.
 The web view pages through 50 rows at a time. **사례 닫기** and Escape
 return focus to the table. Selecting another pair invalidates earlier reads.
 The [example](images/web-comparison.png) shows a saved 10-day answer at
@@ -124,6 +133,6 @@ production capacity guarantee or Windows validation is implied by these checks.
 
 ## Web case triage filters (2026-11-06)
 
-After comparison, use **변경 항목** to show all cases, any change, or one of the five change dimensions. **사례 ID 검색** performs case-insensitive literal substring matching; both filters intersect. The visible/total count and empty-state guidance describe the filtered table. Summary counts, context warnings and the full hash disclosure still describe the entire comparison. Filtering sends no requests, changes no stored data, and does not alter latest-run submission readiness. Selecting another run clears the old comparison and its filters.
+The web table opens with **판정 변경**. Choose **전체 사례**, **모든 변경** or a specific change dimension to explore other differences. **사례 ID 검색** matches literal text regardless of case and narrows the selected chip. The count describes the filtered table. Context warnings and the full hash disclosure cover the entire comparison. Filtering sends no requests and preserves the latest submission checks. Selecting another run clears the comparison and its filters.
 
 The scoped public reference, observed/inferred boundaries and executed feature matrix are in [recon](../replica/recon.md) and [parity](../replica/parity.md). This is a local workflow adaptation, not a model-quality ranking or trace reconstruction.

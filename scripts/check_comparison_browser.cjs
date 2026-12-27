@@ -30,15 +30,33 @@ const snapshot={change_id:'1289d7e7-a2c4-4bda-a832-232c9688fd60',title:'Syntheti
  try{
   await page.goto('http://caseproof.test/');await page.locator('#token').fill('synthetic-only');await page.locator('#login-form button[type=submit]').click();
   await page.locator('[data-change-id]').click();await page.locator('#load-run-history').click();await page.locator('#compare-runs').click();
+  await page.locator('#comparison-empty').waitFor();
+  assert.equal(await page.locator('#comparison-rows tr').count(),0,'input changes alone do not change a verdict');
+  assert.equal(await page.locator('#chip-verdict').getAttribute('aria-pressed'),'true');
+  await page.locator('#chip-all').click();
   await page.locator('#comparison-rows tr').first().waitFor();assert.equal(await page.locator('#comparison-rows tr').count(),50);
   assert.equal(await page.locator('#history-update').isVisible(),false,'comparison fixture must refer to the open run');
   await page.locator('.comparison-case').first().focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'comparison-case-detail');
   assert.match(await page.locator('#comparison-case-detail').textContent(),/synthetic-source/);
+  const pinned=await page.evaluate(()=>{
+   const rect=id=>document.getElementById(id).getBoundingClientRect();
+   return rect('comparison-case-detail').left>=rect('comparison-rows').right-1 && rect('comparison-visible').top>=0;
+  });
+  assert.equal(pinned,true,'selected evidence is on the right with the active filter in view');
   await page.locator('#comparison-next').click();assert.match(await page.locator('#comparison-rows').textContent(),/case-0050/);
   await page.locator('#comparison-search').fill('case-0999');assert.equal(await page.locator('#comparison-rows tr').count(),1);
   assert.equal(await page.locator('#comparison-previous').isDisabled(),true);await page.locator('.comparison-case').click();
-  const viewports=[];for(const width of [1440,390]){await page.setViewportSize({width,height:900});
+  const viewports=[];for(const width of [1440,1024,390,320]){await page.setViewportSize({width,height:900});
    await page.locator('#comparison-case-detail').evaluate(el=>el.scrollIntoView({block:'start'}));
+   const layout=await page.evaluate(()=>{
+    const panel=document.querySelector('#comparison-case-detail').getBoundingClientRect();
+    const table=document.querySelector('#comparison-rows').getBoundingClientRect();
+    const filter=document.querySelector('#comparison-visible').getBoundingClientRect();
+    const bar=document.querySelector('.comparison-filters').getBoundingClientRect();
+    return {right:panel.left>=table.right-1,visible:filter.top>=0&&filter.bottom<=innerHeight,uncovered:panel.top>=bar.bottom-1};
+   });
+   assert.equal(layout.right,width>=820);assert.ok(layout.visible);
+   assert.ok(layout.uncovered,'filter toolbar obscures the case heading at '+width);
    if (width===390) {
     const distance=await page.evaluate(()=>document.querySelector('.comparison-case').getBoundingClientRect().top-
      document.querySelector('#workbench-jumps').getBoundingClientRect().bottom);

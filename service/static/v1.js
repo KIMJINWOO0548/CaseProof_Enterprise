@@ -990,21 +990,30 @@
     return figure;
   }
 
-  async function caseProof(report, run, row, needsCorrection, path) {
-    const mismatch = () => node('p', '저장된 평가와 조항 기록이 일치하지 않습니다. 다시 조회하세요.', 'gate-warning');
-    if (report.version !== 1 || report.run_id !== run.id) return mismatch();
-    if (report.availability === 'UNAVAILABLE') return node('p', '이 평가에는 저장된 조항별 기록이 없습니다.');
+  function matchingClause(report, run, row) {
+    if (report?.version !== 1 || report.run_id !== run.id) return null;
+    if (report.availability === 'UNAVAILABLE' && report.reason === 'NO_SAVED_COVERAGE') return { unavailable: true };
     if (report.availability !== 'AVAILABLE' || report.recorded_revision !== run.recorded_revision ||
         !Array.isArray(report.cases) || !Array.isArray(report.clauses) ||
         snapshotKeys.some(key => run[key] !== report[key]) ||
-        !contextPattern.test(run.run_input_sha256) || report.run_input_sha256 !== run.run_input_sha256) return mismatch();
+        !contextPattern.test(run.run_input_sha256) || report.run_input_sha256 !== run.run_input_sha256) return null;
     const matches = report.cases.filter(c => c.case_id === row.case_id);
     const c = matches[0];
     if (matches.length !== 1 || c.verdict !== row.verdict || c.complete !== row.complete ||
-        (c.error_code ?? null) !== (row.error_code ?? null)) return mismatch();
+        (c.error_code ?? null) !== (row.error_code ?? null)) return null;
     const clauses = report.clauses.filter(clause => clause.rule_id === c.selected_rule_id);
     const clause = clauses[0];
-    if (c.complete && (!c.selected_rule_id || clauses.length !== 1 || !clause.case_ids.includes(c.case_id))) return mismatch();
+    if (c.complete && (!c.selected_rule_id || clauses.length !== 1 || !Array.isArray(clause.case_ids) ||
+        !clause.case_ids.includes(c.case_id))) return null;
+    return { c, clause: c.complete ? clause : null };
+  }
+
+  async function caseProof(report, run, row, needsCorrection, path) {
+    const mismatch = () => node('p', '저장된 평가와 조항 기록이 일치하지 않습니다. 다시 조회하세요.', 'gate-warning');
+    const match = matchingClause(report, run, row);
+    if (!match) return mismatch();
+    if (match.unavailable) return node('p', '이 평가에는 저장된 조항별 기록이 없습니다.');
+    const { c, clause } = match;
     const content = node('div');
     if (run.schema === 'evaluation_run_v2') {
       try {
@@ -1153,35 +1162,76 @@
       'run_config_sha256', 'payload_sha256', 'adapter_version_id', ...snapshotKeys].every(key => summary[key] === selected[key]);
   }
 
-  function renderComparison(output, result, path, valid, historyFailure) {
+  function comparisonAudit(evidence, changeId, run) {
+    const refs = evidence?.immutable_refs;
+    if (evidence?.historical_integrity !== 'VALID' || !Array.isArray(refs?.run_refs)) return null;
+    // The server verifies one event and one transition for each ordered revision.
+    // Execution references are sparse: match those by identity, never by offset.
+    const index = run.recorded_revision - 1;
+    const revisions = refs.change_revision_refs;
+    const events = refs.audit_event_refs, transitions = refs.transition_refs;
+    const validRef = ref => changeIdPattern.test(ref?.id) && contextPattern.test(ref?.payload_sha256);
+    if (!Number.isSafeInteger(index) || index < 1 || ![revisions, events, transitions].every(Array.isArray) ||
+        revisions.length !== events.length || revisions.length !== transitions.length ||
+        revisions.some((entry, i) => entry?.change_id !== changeId || entry.revision !== i + 1) ||
+        !validRef(events[index]) || !validRef(transitions[index]) ||
+        !refs.run_refs.some(ref => validRef(ref) && ref.id === run.id && ref.payload_sha256 === run.payload_sha256)) return null;
+    const entry = node('li'), details = node('details');
+    entry.append(node('strong', '개정 ' + run.recorded_revision + ' · 평가 저장'));
+    if (run.created_at) entry.append(node('time', run.created_at.replace('T', ' ').replace(/(\.0{6})?Z$/, ' UTC')));
+    details.append(node('summary', '감사 이벤트 ' + events[index].id.slice(0, 8)));
+    details.append(facts([['이벤트 ID', events[index].id], ['이벤트 SHA-256', events[index].payload_sha256],
+      ['전이 ID', transitions[index].id], ['전이 SHA-256', transitions[index].payload_sha256]]));
+    entry.append(details);
+    return entry;
+  }
+
+  function renderComparison(output, result, changeId, valid, historyFailure, noteRevision) {
+    const path = '/api/v1/changes/' + changeId + '/evaluation-runs';
     const changed = result.changed_counts.any_changed, total = result.rows.length;
+    const changedVerdict = row => row.baseline && row.candidate && row.baseline.verdict !== row.candidate.verdict;
+    const verdictCount = result.rows.filter(changedVerdict).length;
     const summary = node('div', undefined, 'comparison-summary');
     const explanation = result.context_reasons.map(code => comparisonReasons.get(code) || code).join(' ');
     const context = result.mode === 'INCOMPLETE' ? ['완료되지 않은 평가가 있습니다.', explanation].join(' ').trim()
       : result.mode === 'CONTEXT_CHANGED' ? explanation || '비교 조건이 다릅니다.' : '입력·출처·설정이 같습니다.';
     const codes = [result.mode, ...result.context_reasons].join(' · ');
     summary.dataset.mode = result.mode;
-    summary.append(node('strong', changed ? '전체 ' + total + '건 중 ' + changed + '건 변경' : '변경된 사례가 없습니다.'),
-      node('p', context), node('code', codes));
+    summary.append(node('strong', '판정 변경 ' + verdictCount + '건'),
+      node('span', changed ? '전체 ' + total + '건 중 ' + changed + '건 변경' : '변경된 사례가 없습니다.'),
+      node('p', context));
     output.replaceChildren(summary);
     const wrap = node('div', undefined, 'table-responsive'), table = node('table', undefined, 'table'), head = node('thead'), header = node('tr');
     for (const label of ['사례', '기준 결과', '대상 결과', '변경 항목']) header.append(node('th', label));
     head.append(header); table.append(head);
     const body = node('tbody'); body.id = 'comparison-rows';
-    const state = side => side ? [verdictLabels.get(side.verdict) || side.verdict,
-      side.complete ? '평가 완료' : '평가 미완료', resolutionLabels.get(side.resolution_status) || side.resolution_status,
-      side.error_code].filter(Boolean).join(' · ') : '없음';
-    const filters = node('div', undefined, 'run-compare-controls');
-    const caption = node('label', '변경 항목', 'form-label'), filter = node('select', undefined, 'form-select');
-    filter.id = 'comparison-filter'; caption.htmlFor = filter.id;
-    for (const [value, label] of [['all', '전체 사례'], ['any_changed', '변경된 사례'], ...dimensions]) {
-      const option = node('option', label); option.value = value; filter.append(option);
+    function badge(side) {
+      const label = node('strong', verdictLabels.get(side?.verdict) || side?.verdict || '없음', 'comparison-state');
+      label.dataset.verdict = side?.verdict || '';
+      return label;
     }
-    filter.value = 'all';
-    const searchLabel = node('label', '사례 ID 검색', 'form-label'), search = node('input', undefined, 'form-control');
-    search.id = 'comparison-search'; search.type = 'search'; searchLabel.htmlFor = search.id;
+    const filters = node('div', undefined, 'comparison-filters');
+    const chips = node('div', undefined, 'comparison-chips');
+    chips.id = 'comparison-filter'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', '사례 필터');
+    const choices = new Map([['verdict', '판정 변경'], ['all', '전체 사례'], ['any_changed', '모든 변경'], ...dimensions]);
+    const buttons = new Map();
+    let filter = 'verdict';
+    for (const [key, label] of choices) {
+      const chip = button('chip-' + key, label, () => {
+        filter = key; page = 0; renderRows();
+      }, chips, false);
+      chip.className = 'comparison-chip';
+      buttons.set(key, chip);
+    }
+    const search = node('input', undefined, 'form-control');
+    search.id = 'comparison-search'; search.type = 'search'; search.placeholder = '사례 ID 검색';
+    search.setAttribute('aria-label', '사례 ID 검색');
     const visible = node('p'); visible.id = 'comparison-visible'; visible.setAttribute('role', 'status');
-    const empty = node('p', '조건에 맞는 사례가 없습니다. 변경 항목이나 사례 ID 검색을 조정하세요.'); empty.id = 'comparison-empty';
+    const empty = node('div'); empty.id = 'comparison-empty';
+    const emptyText = node('p'); empty.append(emptyText);
+    button('comparison-show-all', '전체 사례 보기', () => {
+      search.value = ''; filter = 'all'; page = 0; renderRows(); buttons.get('all').focus();
+    }, empty, false);
     const pager = node('nav', undefined, 'comparison-pager'); pager.setAttribute('aria-label', '사례 비교 페이지');
     let page = 0;
     const pageSize = 50;
@@ -1230,55 +1280,84 @@
       button('close-comparison-case', '사례 닫기', closeInspector, heading, false);
       const sides = node('div', undefined, 'comparison-sides');
       const requests = new Map(), panels = [];
+      const read = url => {
+        if (!requests.has(url)) requests.set(url, client.get(url));
+        return url;
+      };
       for (const [key, label] of [['baseline', '기준'], ['candidate', '대상']]) {
         const side = row[key], run = result[key];
         const panel = node('div');
-        panel.append(node('h5', label + ' · 개정 ' + run.recorded_revision));
+        const title = node('h5', label + ' · 개정 ' + run.recorded_revision);
+        panel.append(title);
         if (!side) panel.append(node('p', '이 실행에 사례 없음'));
         else {
-          const verdict = node('p', state(side), 'comparison-state');
-          verdict.dataset.verdict = side.verdict;
-          panel.append(verdict);
+          title.append(badge(side));
+          panel.append(node('small', [side.complete ? '평가 완료' : '평가 미완료',
+            resolutionLabels.get(side.resolution_status) || side.resolution_status, side.error_code].filter(Boolean).join(' · ')));
           if (contextPattern.test(run.run_input_sha256)) {
-            if (!requests.has(run.id)) {
-              requests.set(run.id, client.get(path + '/' + encodeURIComponent(run.id) + '/day-comparison'));
-            }
+            const base = path + '/' + encodeURIComponent(run.id);
             const values = node('div', '저장된 일수 확인 중…');
+            const clause = node('p', '근거 조항 확인 중…', 'comparison-clause');
             values.setAttribute('role', 'status');
-            panel.append(values);
-            panels.push({ key, values, run });
+            panel.append(clause, values);
+            panels.push({ key, values, run, clause, daysUrl: read(base + '/day-comparison'),
+              coverageUrl: changeIdPattern.test(run.id) ? read(base + '/coverage') : null });
           }
           panel.append(sideEvidence(side));
         }
         sides.append(panel);
       }
-      inspector.append(heading, sides);
+      const audit = node('div', '감사 로그 확인 중…', 'comparison-audit');
+      const evidenceUrl = panels.some(p => p.coverageUrl) ? read('/api/v1/changes/' + changeId + '/evidence') : null;
+      inspector.append(heading, sides, audit);
       inspector.focus();
-      if (!requests.size) return;
+      if (!requests.size) { audit.textContent = '연결된 감사 로그가 없습니다.'; return; }
       const current = () => valid() && active === control && heading.isConnected;
       try {
         // Denials must clear the active detail immediately. A transient failure
         // on one side must not mask a later denial on the other side.
-        let transient;
-        const responses = await Promise.all(panels.map(({ run }) => requests.get(run.id).catch(error => {
-          if (mustWithhold(error)) throw error;
-          transient = error;
-        })));
+        const responses = new Map();
+        await Promise.all([...requests].map(async ([url, request]) => {
+          try {
+            const data = await request;
+            if (url === evidenceUrl && ['INVALID', 'LEGACY_UNVERIFIED'].includes(data.historical_integrity)) {
+              throw Object.assign(new Error('감사 기록의 무결성을 확인할 수 없습니다.'), { code: 'AUDIT_INTEGRITY_FAILURE' });
+            }
+            responses.set(url, data);
+          } catch (error) { if (mustWithhold(error)) throw error; }
+        }));
         if (!current()) return;
-        if (transient) throw transient;
-        const pair = panels.map(({ key, run }, i) => {
+        const evidence = responses.get(evidenceUrl);
+        const revisions = evidence?.immutable_refs?.change_revision_refs;
+        const latest = Array.isArray(revisions) && revisions.at(-1);
+        if (evidence?.historical_integrity === 'VALID' && latest?.change_id === changeId &&
+            Number.isSafeInteger(latest.revision)) noteRevision(latest);
+        const pair = panels.map(({ key, run, daysUrl }) => {
           const cases = result.rows.filter(r => r[key]).map(r => ({ ...r[key], case_id: r.case_id }));
-          return savedDays(responses[i], run, cases)?.get(row.case_id);
+          return savedDays(responses.get(daysUrl), run, cases)?.get(row.case_id);
         });
         const scale = Math.max(1, ...pair.flatMap(item => [item?.actual_days ?? 0, item?.expected_days ?? 0]));
-        panels.forEach(({ values }, i) => {
-          if (pair.some(item => !item)) values.textContent = '선택한 실행과 일수 기록이 일치하지 않습니다.';
+        panels.forEach(({ values, clause, key, run, coverageUrl }, i) => {
+          const match = matchingClause(responses.get(coverageUrl), run, { ...row[key], case_id: row.case_id });
+          clause.textContent = match?.clause
+            ? '근거 조항 ' + match.clause.clause_id + ' · ' + match.clause.policy_version + ' · ' + match.clause.rule_id
+            : match?.unavailable ? '저장된 조항 기록이 없습니다.'
+            : match ? '적용 조항 미확정' : '근거 조항을 확인할 수 없습니다.';
+          if (panels.some(panel => !responses.has(panel.daysUrl))) values.textContent = '일수를 조회하지 못했습니다. 사례를 다시 선택하세요.';
+          else if (pair.some(item => !item)) values.textContent = '선택한 실행과 일수 기록이 일치하지 않습니다.';
           else values.replaceChildren(dayChart(pair[i], scale));
         });
+        const events = node('ol');
+        const runs = [...new Map(panels.map(p => [p.run.id, p.run])).values()];
+        for (const run of runs.sort((a, b) => a.recorded_revision - b.recorded_revision)) {
+          events.append(comparisonAudit(evidence, changeId, run) ||
+            node('li', '개정 ' + run.recorded_revision + ' · 연결된 감사 기록을 확인할 수 없습니다.'));
+        }
+        audit.replaceChildren(node('h5', '감사 로그'), events);
       } catch (error) {
         if (!current()) return;
         if (mustWithhold(error)) return historyFailure(error, inspector, '사례 비교 권한과 기록을 다시 확인하세요.');
-        for (const { values } of panels) values.textContent = '일수를 조회하지 못했습니다. 사례를 다시 선택하세요.';
+        inspector.replaceChildren(heading, node('p', '근거를 조회하지 못했습니다. 사례를 다시 선택하세요.'));
       }
     }
 
@@ -1287,8 +1366,13 @@
     const next = button('comparison-next', '다음 50개', () => { page++; renderRows(); }, pager, false);
     function renderRows() {
       const query = search.value.trim().toLowerCase();
-      const rows = result.rows.filter(row => row.case_id.toLowerCase().includes(query) &&
-        (filter.value === 'all' || (filter.value === 'any_changed' ? Object.values(row.changes).some(Boolean) : row.changes[filter.value] === true)));
+      for (const [key, chip] of buttons) chip.setAttribute('aria-pressed', String(key === filter));
+      const rows = result.rows.filter(row => {
+        if (!row.case_id.toLowerCase().includes(query)) return false;
+        if (filter === 'verdict') return changedVerdict(row);
+        if (filter === 'any_changed') return Object.values(row.changes).some(Boolean);
+        return filter === 'all' || row.changes[filter] === true;
+      });
       const pages = Math.max(1, Math.ceil(rows.length / pageSize)); page = Math.max(0, Math.min(page, pages - 1));
       const start = page * pageSize, shown = rows.slice(start, start + pageSize);
       body.replaceChildren(); resetInspector();
@@ -1296,12 +1380,11 @@
         const tr = node('tr'), cell = node('td'), inspect = node('button', row.case_id, 'btn btn-link comparison-case');
         inspect.type = 'button'; inspect.setAttribute('aria-controls', inspector.id); inspect.setAttribute('aria-expanded', 'false');
         inspect.onclick = () => inspectCase(row, inspect);
+        tr.onclick = event => { if (!inspect.contains(event.target)) inspectCase(row, inspect); };
         cell.append(inspect); tr.append(cell);
         for (const side of [row.baseline, row.candidate]) {
           const status = node('td');
-          const verdict = node('strong', verdictLabels.get(side?.verdict) || side?.verdict || '없음', 'comparison-state');
-          verdict.dataset.verdict = side?.verdict || '';
-          status.append(verdict);
+          status.append(badge(side));
           if (side?.error_code) status.append(node('small', side.error_code));
           tr.append(status);
         }
@@ -1309,20 +1392,27 @@
         tr.append(node('td', changes.join(' · ') || '변경 없음'));
         body.append(tr);
       });
-      visible.textContent = '표시 ' + rows.length + ' / 전체 ' + total + '건 · 사례를 선택하면 두 평가의 근거를 대조합니다.';
+      visible.textContent = choices.get(filter) + ' · ' + rows.length + ' / 전체 ' + total + '건';
       pager.hidden = pages === 1;
       position.textContent = `${page + 1} / ${pages} 페이지 · ${rows.length ? start + 1 : 0}–${start + shown.length}`;
       previous.disabled = page === 0; next.disabled = page >= pages - 1;
       empty.hidden = rows.length !== 0;
+      wrap.hidden = !rows.length;
+      emptyText.textContent = filter === 'verdict' && !verdictCount
+        ? '두 평가에서 판정이 달라진 사례가 없습니다.'
+        : '조건에 맞는 사례가 없습니다. 필터를 바꾸거나 검색어를 지우세요.';
     }
-    filter.onchange = search.oninput = () => { page = 0; renderRows(); };
-    const filterGroup = node('div'), searchGroup = node('div');
-    filterGroup.append(caption, filter); searchGroup.append(searchLabel, search);
-    filters.append(filterGroup, searchGroup); renderRows();
+    search.oninput = () => { page = 0; renderRows(); };
+    filters.append(chips, visible, search); renderRows();
     table.append(body); wrap.append(table);
-    const details = node('details'); details.append(node('summary', '실행·입출력·출처 해시 참조')); let rawLoaded = false;
+    const details = node('details'), referenceTitle = node('summary', '실행·입출력·출처 해시 참조');
+    referenceTitle.append(node('code', codes)); details.append(referenceTitle); let rawLoaded = false;
     details.ontoggle = () => { if (details.open && !rawLoaded) { details.append(node('pre', JSON.stringify(result, null, 2))); rawLoaded = true; } };
-    output.append(filters, visible, empty, wrap, pager, inspector,
+    const list = node('div', undefined, 'comparison-list');
+    list.append(empty, wrap, pager);
+    const browser = node('div', undefined, 'comparison-browser');
+    browser.append(list, inspector);
+    output.append(filters, browser,
       node('p', '비교 조건은 전체 실행 기준입니다. 한 사례에 여러 항목이 바뀔 수 있습니다. 평가 간 차이만으로 모델 품질이나 승인 여부를 판단할 수 없습니다.', 'comparison-note'),
       details);
   }
@@ -1483,8 +1573,9 @@
               output.textContent = '선택한 실행과 비교 기록이 일치하지 않습니다. 평가 이력을 다시 조회하세요.';
               return;
             }
-            renderComparison(output, result, '/api/v1/changes/' + id + '/evaluation-runs',
-              () => valid() && sequence === request, historyFailure);
+            renderComparison(output, result, id, () => valid() && sequence === request, historyFailure, latest => {
+              if (latest.revision > opened.revision) markStale();
+            });
           } catch (error) { if (valid() && sequence === request) historyFailure(error, output, '평가 비교 조회 실패. 선택을 확인하고 다시 조회하세요.'); }
           finally { if (valid() && sequence === request) { compare.disabled = false; output.setAttribute('aria-busy', 'false'); } }
         }, controls, false);

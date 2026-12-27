@@ -15,7 +15,7 @@ public partial class MainWindow
         public int Scale => Math.Max(1, Math.Max(FirstDays ?? 0, SecondDays ?? 0));
     }
 
-    private sealed record EvidenceSection(Dictionary<string, JsonElement> Cases, string Notice = "");
+    private sealed record EvidenceSection(Dictionary<string, JsonElement> Cases, string Notice = "", bool RetryOnSelection = false);
     private EvidenceSection coverage = new([]);
     private EvidenceSection days = new([]);
 
@@ -30,7 +30,7 @@ public partial class MainWindow
             if (report.Text("run_id") == run.Text("id") && report.Text("availability") == "UNAVAILABLE")
                 return new([], $"이 평가에 보관된 {name}가 없습니다.");
             return validate(run, report) is { } verified
-                ? new(verified) : new([], $"저장된 평가와 {name}가 일치하지 않습니다. 새로고침하세요.");
+                ? new(verified) : new([], $"저장된 평가와 {name}가 일치하지 않습니다. 새로고침하세요.", RetryOnSelection: true);
         }
         catch (WorkspaceException error) when (error.Status == HttpStatusCode.NotFound)
         {
@@ -38,15 +38,15 @@ public partial class MainWindow
         }
         catch (WorkspaceException error) when (!error.Unauthorized && error.Status != HttpStatusCode.Conflict)
         {
-            return new([], Explain(error.Code, $"{name}를 불러오지 못했습니다. 새로고침하세요."));
+            return new([], Explain(error.Code, $"{name}를 불러오지 못했습니다. 새로고침하세요."), RetryOnSelection: true);
         }
         catch (Exception error) when (error is HttpRequestException or JsonException)
         {
-            return new([], $"{name}를 읽을 수 없습니다. 연결을 확인하고 새로고침하세요.");
+            return new([], $"{name}를 읽을 수 없습니다. 연결을 확인하고 새로고침하세요.", RetryOnSelection: true);
         }
         catch (TaskCanceledException) when (!closing.IsCancellationRequested)
         {
-            return new([], $"{name} 응답 시간이 지났습니다. 새로고침하세요.");
+            return new([], $"{name} 응답 시간이 지났습니다. 새로고침하세요.", RetryOnSelection: true);
         }
     }
 

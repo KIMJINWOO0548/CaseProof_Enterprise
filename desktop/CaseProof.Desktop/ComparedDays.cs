@@ -15,6 +15,8 @@ public partial class MainWindow
     private void ClearComparedDays()
     {
         daySelection++;
+        RunDiffProof.Text = "";
+        RunDiffProof.Visibility = System.Windows.Visibility.Collapsed;
         RunDiffGrid.RowDetailsVisibilityMode = DataGridRowDetailsVisibilityMode.Collapsed;
         RunDiffGrid.Tag = null;
     }
@@ -31,7 +33,8 @@ public partial class MainWindow
         {
             // A report covers every case in one saved run. Share the in-flight
             // read across case and filter changes, only within this comparison.
-            if (!comparison.DayReads.TryGetValue(run.Id, out var task))
+            if (!comparison.DayReads.TryGetValue(run.Id, out var task) || task.IsFaulted || task.IsCanceled
+                || task.IsCompletedSuccessfully && task.Result.RetryOnSelection)
             {
                 task = ReadComparisonSideAsync(session, comparison, run, side);
                 comparison.DayReads[run.Id] = task;

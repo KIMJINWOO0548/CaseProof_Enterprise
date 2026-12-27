@@ -54,11 +54,15 @@ internal static class StoredEvaluation
         return cases;
     }
 
-    internal static Dictionary<string, JsonElement>? MatchCoverage(JsonElement run, JsonElement report)
+    internal static Dictionary<string, JsonElement>? MatchCoverage(JsonElement run, JsonElement report) =>
+        MatchCoverage(run, report, null);
+
+    internal static Dictionary<string, JsonElement>? MatchCoverage(JsonElement run, JsonElement report,
+        IReadOnlyDictionary<string, JsonElement>? results)
     {
         if (report.Number("version") != 1 || report.Text("availability") != "AVAILABLE"
             || !SameText(report, run, SnapshotIds) || report.Field("clauses").ValueKind != JsonValueKind.Array
-            || report.Number("case_count") != run.Field("case_results").GetArrayLength()) return null;
+            || report.Number("case_count") != (results?.Count ?? run.Field("case_results").GetArrayLength())) return null;
 
         Dictionary<string, JsonElement> clauses = new(StringComparer.Ordinal);
         foreach (var clause in report.Field("clauses").Items())
@@ -80,7 +84,7 @@ internal static class StoredEvaluation
             return winners.Length == 1 && winners[0].Flag("eligible") && winners[0].Text("rule_id") == selected
                 && SameText(winners[0], clause, "clause_id", "policy_version")
                 && (!item.Flag("complete") || clause.Field("case_ids").Items().Any(id => id.Value() == item.Text("case_id")));
-        });
+        }, results);
     }
 
     internal static Dictionary<string, JsonElement>? MatchDays(JsonElement run, JsonElement report,
